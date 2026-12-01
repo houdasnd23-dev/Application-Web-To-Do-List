@@ -54,4 +54,59 @@ Route::middleware('auth:sanctum')->group(function () {
 // ZONE DEV B : PROJETS, COLONNES, TACHES, COMMENTAIRES
 // =====================================================
 
-// Les routes de Dev B 
+Route::middleware('auth:sanctum')->group(function () {
+    Route::get('/projects',
+        [App\Http\Controllers\ProjectController::class, 'index']);
+    Route::get('/projects/{project}',
+        [App\Http\Controllers\ProjectController::class, 'show']);
+    Route::post('/projects',
+        [App\Http\Controllers\ProjectController::class, 'store'])
+        ->middleware('role:admin,chef');
+    Route::put('/projects/{project}',
+        [App\Http\Controllers\ProjectController::class, 'update'])
+        ->middleware('role:admin,chef');
+    Route::delete('/projects/{project}',
+        [App\Http\Controllers\ProjectController::class, 'destroy'])
+        ->middleware('role:admin,chef');
+    Route::post('/projects/{project}/members',
+        [App\Http\Controllers\ProjectController::class, 'addMember'])
+        ->middleware('role:admin,chef');
+    Route::delete('/projects/{project}/members/{user}',
+        [App\Http\Controllers\ProjectController::class, 'removeMember'])
+        ->middleware('role:admin,chef');
+
+    Route::post('/projects/{project}/columns',
+        [App\Http\Controllers\ColumnController::class, 'store'])
+        ->middleware('role:admin,chef');
+    Route::put('/columns/{column}',
+        [App\Http\Controllers\ColumnController::class, 'update'])
+        ->middleware('role:admin,chef');
+    Route::delete('/columns/{column}',
+        [App\Http\Controllers\ColumnController::class, 'destroy'])
+        ->middleware('role:admin,chef');
+
+    Route::post('/columns/{column}/tasks',
+        [App\Http\Controllers\TaskController::class, 'store'])
+        ->middleware('role:admin,chef');
+    Route::get('/my-tasks',
+        [App\Http\Controllers\TaskController::class, 'myTasks']);
+    Route::get('/tasks/{task}',
+        [App\Http\Controllers\TaskController::class, 'show']);
+    Route::put('/tasks/{task}',
+        [App\Http\Controllers\TaskController::class, 'update']);
+    Route::delete('/tasks/{task}',
+        [App\Http\Controllers\TaskController::class, 'destroy'])
+        ->middleware('role:admin,chef');
+    Route::patch('/tasks/{task}/move',
+        [App\Http\Controllers\TaskController::class, 'move']);
+    Route::patch('/tasks/{task}/assign',
+        [App\Http\Controllers\TaskController::class, 'assign'])
+        ->middleware('role:admin,chef');
+
+    Route::get('/tasks/{task}/comments',
+        [App\Http\Controllers\CommentController::class, 'index']);
+    Route::post('/tasks/{task}/comments',
+        [App\Http\Controllers\CommentController::class, 'store']);
+    Route::delete('/comments/{comment}',
+        [App\Http\Controllers\CommentController::class, 'destroy']);
+});
