@@ -9,6 +9,8 @@ class NotificationService
     public const TASK_ASSIGNED   = 'task_assigned';
     public const PROJECT_ADDED   = 'project_added';
     public const COMMENT_ADDED   = 'comment_added';
+    public const TASK_CREATED    = 'task_created';
+    public const TASK_STATUS     = 'task_status_changed';
 
     /**
      * Contrat convenu avec Dev A :
