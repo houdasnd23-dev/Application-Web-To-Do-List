@@ -5,10 +5,12 @@ namespace App\Http\Controllers;
 use App\Models\Project;
 use App\Models\User;
 use App\Services\NotificationService;
+use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class ProjectController extends Controller
 {
@@ -44,7 +46,7 @@ class ProjectController extends Controller
         $data = $request->validate([
             'name'        => ['required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-        ]);
+        ] + $this->dateRules($request));
 
         $project = DB::transaction(function () use ($data, $request) {
             $project = Project::create($data + ['created_by' => $request->user()->id]);
@@ -70,7 +72,15 @@ class ProjectController extends Controller
         $data = $request->validate([
             'name'        => ['sometimes', 'required', 'string', 'max:255'],
             'description' => ['nullable', 'string'],
-        ]);
+        ] + $this->dateRules($request));
+
+        // fin envoyée seule : on la compare au début déjà enregistré
+        if (! empty($data['end_date']) && ! $request->filled('start_date') && $project->start_date
+            && Carbon::parse($data['end_date'])->lt($project->start_date)) {
+            throw ValidationException::withMessages([
+                'end_date' => 'La date de fin doit être postérieure ou égale à la date de début.',
+            ]);
+        }
 
         $project->update($data);
 
@@ -121,5 +131,20 @@ class ProjectController extends Controller
         $project->members()->detach($user->id);
 
         return response()->json(['message' => 'Membre retiré.']);
+    }
+
+    /** Dates optionnelles ; la fin ne peut pas précéder le début (422). */
+    private function dateRules(Request $request): array
+    {
+        $rules = [
+            'start_date' => ['nullable', 'date'],
+            'end_date'   => ['nullable', 'date'],
+        ];
+
+        if ($request->filled('start_date')) {
+            $rules['end_date'][] = 'after_or_equal:start_date';
+        }
+
+        return $rules;
     }
 }

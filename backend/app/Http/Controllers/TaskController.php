@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Column;
+use App\Models\Project;
 use App\Models\Task;
 use App\Models\User;
 use App\Services\NotificationService;
@@ -47,6 +48,8 @@ class TaskController extends Controller
         if ($assignee) {
             $this->notifyAssigned($task, $assignee->id, $request->user()->id);
         }
+
+        $this->notifyNewTask($task, $project, $request->user()->id, $assignee?->id);
 
         return response()->json($task->load('assignee:id,name'), 201);
     }
@@ -99,10 +102,16 @@ class TaskController extends Controller
             return response()->json(['message' => 'La colonne cible appartient à un autre projet.'], 422);
         }
 
+        $oldColumn = $task->column;
+
         $task->update([
             'column_id' => $target->id,
             'position'  => $data['position'] ?? (($target->tasks()->max('position') ?? -1) + 1),
         ]);
+
+        if ($oldColumn->id !== $target->id) {
+            $this->notifyStatusChange($task, $oldColumn->name, $target->name, $request->user()->id);
+        }
 
         return response()->json($task);
     }
@@ -152,5 +161,41 @@ class TaskController extends Controller
             "La tâche « {$task->title} » vous a été assignée.",
             ['task_id' => $task->id, 'project_id' => $task->project_id]
         );
+    }
+
+    /** Nouvelle tâche : tous les membres du projet, sauf l'auteur et l'assigné (déjà prévenu). */
+    private function notifyNewTask(Task $task, Project $project, int $actorId, ?int $assigneeId): void
+    {
+        $recipients = $project->members()->pluck('users.id')
+            ->map(fn ($id) => (int) $id)
+            ->reject(fn ($id) => $id === $actorId || $id === $assigneeId);
+
+        foreach ($recipients as $userId) {
+            $this->notifications->send(
+                $userId,
+                NotificationService::TASK_CREATED,
+                "Nouvelle tâche « {$task->title} » dans le projet « {$project->name} ».",
+                ['task_id' => $task->id, 'project_id' => $project->id]
+            );
+        }
+    }
+
+    /** Changement de colonne : chef du projet, créateur et assigné, sauf celui qui a déplacé. */
+    private function notifyStatusChange(Task $task, string $from, string $to, int $actorId): void
+    {
+        $recipients = collect([$task->project->created_by, $task->created_by, $task->assigned_to])
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->reject(fn ($id) => $id === $actorId);
+
+        foreach ($recipients as $userId) {
+            $this->notifications->send(
+                $userId,
+                NotificationService::TASK_STATUS,
+                "La tâche « {$task->title} » est passée de « {$from} » à « {$to} ».",
+                ['task_id' => $task->id, 'project_id' => $task->project_id, 'from' => $from, 'to' => $to]
+            );
+        }
     }
 }
