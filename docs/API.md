@@ -33,6 +33,8 @@ curl http://127.0.0.1:8000/api/dashboard \
 
 Une erreur 422 de validation renvoie le format standard de Laravel : un champ `message` et un objet `errors` qui liste, pour chaque champ, les problèmes détectés.
 
+Les suppressions réussies renvoient **200** avec un champ `message` (pas de 204).
+
 ## Règles générales
 
 - Le **token expire après 24 heures** (réglable avec la variable `SANCTUM_EXPIRATION`, en minutes). Passé ce délai, une route protégée répond 401 : il faut se reconnecter.
@@ -58,7 +60,7 @@ Une erreur 422 de validation renvoie le format standard de Laravel : un champ `m
 | DELETE | `/users/{user}` | admin | Supprimer un utilisateur |
 | GET | `/projects` | Connecté | Lister les projets |
 | POST | `/projects` | admin ou chef | Créer un projet |
-| GET | `/projects/{project}` | Connecté | Lire un projet |
+| GET | `/projects/{project}` | admin ou membre du projet | Lire un projet |
 | PUT | `/projects/{project}` | admin ou chef créateur | Modifier un projet |
 | DELETE | `/projects/{project}` | admin ou chef créateur | Supprimer un projet |
 | POST | `/projects/{project}/columns` | admin ou chef créateur | Ajouter une colonne |
@@ -66,15 +68,15 @@ Une erreur 422 de validation renvoie le format standard de Laravel : un champ `m
 | DELETE | `/projects/{project}/members/{user}` | admin ou chef créateur | Retirer un membre |
 | PUT | `/columns/{column}` | admin ou chef créateur | Modifier une colonne |
 | DELETE | `/columns/{column}` | admin ou chef créateur | Supprimer une colonne |
-| POST | `/columns/{column}/tasks` | admin ou chef du projet | Créer une tâche |
-| GET | `/tasks/{task}` | Membre du projet | Lire une tâche |
-| PUT | `/tasks/{task}` | admin, chef du projet ou assigné | Modifier une tâche |
-| DELETE | `/tasks/{task}` | admin ou chef du projet | Supprimer une tâche |
-| PATCH | `/tasks/{task}/assign` | admin ou chef du projet | Assigner une tâche |
-| PATCH | `/tasks/{task}/move` | admin, chef du projet ou assigné | Déplacer une tâche |
+| POST | `/columns/{column}/tasks` | admin ou chef créateur | Créer une tâche |
+| GET | `/tasks/{task}` | admin ou membre du projet | Lire une tâche |
+| PUT | `/tasks/{task}` | admin, chef créateur ou assigné | Modifier une tâche |
+| DELETE | `/tasks/{task}` | admin ou chef créateur | Supprimer une tâche |
+| PATCH | `/tasks/{task}/assign` | admin ou chef créateur | Assigner une tâche |
+| PATCH | `/tasks/{task}/move` | admin, chef créateur ou assigné | Déplacer une tâche |
 | GET | `/my-tasks` | Connecté | Lister les tâches qui me sont assignées |
-| GET | `/tasks/{task}/comments` | Qui voit la tâche | Lister les commentaires |
-| POST | `/tasks/{task}/comments` | Qui voit la tâche | Ajouter un commentaire |
+| GET | `/tasks/{task}/comments` | admin ou membre du projet | Lister les commentaires |
+| POST | `/tasks/{task}/comments` | admin ou membre du projet | Ajouter un commentaire |
 | DELETE | `/comments/{comment}` | admin ou auteur | Supprimer un commentaire |
 
 ---
@@ -149,7 +151,7 @@ Pour un **admin**, la réponse contient en plus des statistiques globales : `use
 
 ## Notifications
 
-Une notification a les champs : `id`, `user_id`, `type`, `message`, `data` (objet libre, par exemple `{ "task_id": 1, "project_id": 1 }`), `read_at` (vide tant qu'elle n'est pas lue), `created_at` et `updated_at`. Les types émis sont `project_added`, `task_created`, `task_assigned` et `comment_added`, ainsi qu'un type pour le changement de statut d'une tâche. Un utilisateur ne voit que ses propres notifications.
+Une notification a les champs : `id`, `user_id`, `type`, `message`, `data` (objet libre, par exemple `{ "task_id": 1, "project_id": 1 }`), `read_at` (vide tant qu'elle n'est pas lue), `created_at` et `updated_at`. Les types émis sont `project_added`, `task_created`, `task_assigned` et `comment_added`, ainsi que `task_status_changed` (changement de statut d'une tâche). Un utilisateur ne voit que ses propres notifications.
 
 ### GET /notifications
 
@@ -187,6 +189,8 @@ Réponse **200** : l'utilisateur avec son nouveau rôle. Un rôle inexistant don
 
 Supprime l'utilisateur, ses tokens et ses notifications. Réponse **200** : `{ "message": "Utilisateur supprime." }`. Un admin ne peut pas supprimer **son propre** compte (**403**).
 
+Les projets et les tâches créés par l'utilisateur sont conservés (leur champ `created_by` devient vide), et les tâches qui lui étaient assignées n'ont plus d'assigné. Ses commentaires sont supprimés. Un projet dont le créateur a été supprimé ne peut plus être géré que par un admin.
+
 ---
 
 # Partie Dev B
@@ -195,8 +199,9 @@ Les droits décrits ici suivent le plan de répartition :
 
 - **Consulter un projet** : admin, créateur du projet ou membre du projet.
 - **Gérer le projet, ses colonnes et ses membres** : admin, ou chef créateur du projet. Le créateur ne peut pas être retiré du projet (422).
-- **Créer, supprimer ou assigner une tâche** : admin ou chef du projet. La personne assignée doit être membre du projet (422).
-- **Modifier ou déplacer une tâche** : admin, chef du projet ou membre assigné à la tâche.
+- Un chef qui est seulement membre d'un projet qu'il n'a pas créé ne peut pas le gérer.
+- **Créer, supprimer ou assigner une tâche** : admin ou chef créateur. La personne assignée doit être membre du projet (422).
+- **Modifier ou déplacer une tâche** : admin, chef créateur ou membre assigné à la tâche.
 - **Commentaires** : lire et ajouter pour quiconque voit la tâche, supprimer pour l'admin ou l'auteur.
 
 ## Projets
@@ -235,17 +240,21 @@ Réponse **201** : le projet avec ses trois colonnes par défaut (À faire, En c
 
 Lecture de la liste et d'un projet, modification (`name`, `description`, `start_date`, `end_date`, tous optionnels) et suppression. Un utilisateur qui n'est ni admin, ni créateur, ni membre du projet reçoit **403** sur la lecture.
 
+`GET /projects` : l'admin reçoit tous les projets. Les autres reçoivent ceux qu'ils ont créés ou dont ils sont membres, du plus récent au plus ancien, avec `creator`, `tasks_count` et `members_count`.
+
+`DELETE /projects/{project}` : réponse **200** `{ "message": "Projet supprimé." }`. La suppression est en cascade : colonnes, tâches, commentaires des tâches et liens de membres sont supprimés.
+
 ### POST /projects/{project}/members
 
 | Champ | Règle |
 | --- | --- |
 | `email` | Obligatoire, e-mail d'un utilisateur existant |
 
-Réponse **201** : la liste des membres du projet. L'utilisateur ajouté reçoit une notification `project_added`.
+Réponse **201** : la liste des membres du projet. L'utilisateur ajouté reçoit une notification `project_added`. Un utilisateur déjà membre donne **422**.
 
 ### DELETE /projects/{project}/members/{user}
 
-Retire un membre. Retirer le créateur du projet donne **422**.
+Réponse **200** : `{ "message": "Membre retiré." }`. Retirer le créateur du projet donne **422**. Les tâches déjà assignées au membre retiré restent assignées à cette personne.
 
 ## Colonnes
 
@@ -255,9 +264,13 @@ Retire un membre. Retirer le créateur du projet donne **422**.
 | --- | --- |
 | `name` | Obligatoire, 255 caractères au plus |
 
+Réponse **201** : la colonne. Sa `position` est calculée automatiquement : elle est placée après la dernière colonne existante.
+
 ### PUT /columns/{column}, DELETE /columns/{column}
 
 Modification du nom, et suppression. Supprimer une colonne qui contient encore des tâches donne **422**.
+
+`DELETE /columns/{column}` : réponse **200** `{ "message": "Colonne supprimée." }`. Une colonne qui contient encore des tâches donne **422** (`"Déplacez ou supprimez les tâches avant de supprimer la colonne."`).
 
 ## Tâches
 
@@ -269,15 +282,35 @@ Une tâche a les champs : `id`, `project_id`, `column_id`, `title`, `description
 | --- | --- |
 | `title` | Obligatoire, 255 caractères au plus |
 | `description` | Optionnel |
-| `priority` | Optionnel, valeur parmi une liste fermée (une valeur inconnue donne 422) |
+| `priority` | Optionnel : `basse`, `moyenne` ou `haute` (défaut `moyenne`) ; toute autre valeur donne 422. Même validation sur `PUT /tasks/{task}` |
 | `due_date` | Optionnel, date |
 | `assigned_to` | Optionnel, identifiant d'un utilisateur membre du projet (sinon 422) |
 
-Réponse **201** : la tâche. Un membre du projet reçoit une notification `task_created`, et la personne assignée une notification `task_assigned`.
+Réponse **201** : la tâche. La personne assignée reçoit `task_assigned`. Les autres membres du projet reçoivent `task_created`, sauf le créateur de la tâche et la personne assignée.
+
+Exemple de réponse :
+
+```json
+{
+  "id": 7,
+  "project_id": 1,
+  "column_id": 1,
+  "title": "Maquette de la page d'accueil",
+  "description": null,
+  "priority": "haute",
+  "due_date": "2026-12-15",
+  "position": 0,
+  "assigned_to": 4,
+  "created_by": 3,
+  "assignee": { "id": 4, "name": "Test membre" }
+}
+```
 
 ### GET /tasks/{task}, PUT /tasks/{task}, DELETE /tasks/{task}
 
 Lecture, modification (`title`, `description`, `priority`, `due_date`, tous optionnels) et suppression.
+
+`DELETE /tasks/{task}` : réponse **200** `{ "message": "Tâche supprimée." }`. Les commentaires de la tâche sont supprimés avec elle.
 
 ### PATCH /tasks/{task}/assign
 
@@ -290,8 +323,9 @@ Lecture, modification (`title`, `description`, `priority`, `due_date`, tous opti
 | Champ | Règle |
 | --- | --- |
 | `column_id` | Obligatoire, colonne **du même projet** (la colonne d'un autre projet donne 422) |
+| `position` | Optionnel, entier ≥ 0. Par défaut, la tâche est placée à la fin de la colonne cible |
 
-Réponse **200** : la tâche. Le déplacement envoie une notification de changement de statut au chef.
+Réponse **200** : la tâche. Si la colonne change, une notification `task_status_changed` est envoyée au chef créateur, au créateur de la tâche et à la personne assignée, sauf à celui qui a déplacé la tâche.
 
 ### GET /my-tasks
 
@@ -314,3 +348,5 @@ Réponse **201** : le commentaire. Les personnes concernées (jamais l'auteur lu
 ### DELETE /comments/{comment}
 
 Réservé à l'admin et à l'auteur du commentaire.
+
+Réponse **200** : `{ "message": "Commentaire supprimé." }`.
