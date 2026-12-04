@@ -269,7 +269,7 @@ Une tâche a les champs : `id`, `project_id`, `column_id`, `title`, `description
 | --- | --- |
 | `title` | Obligatoire, 255 caractères au plus |
 | `description` | Optionnel |
-| `priority` | Optionnel, valeur parmi une liste fermée (une valeur inconnue donne 422) |
+| `priority` | Optionnel, `basse`, `moyenne` ou `haute` (`moyenne` par défaut ; une valeur inconnue donne 422) |
 | `due_date` | Optionnel, date |
 | `assigned_to` | Optionnel, identifiant d'un utilisateur membre du projet (sinon 422) |
 
@@ -277,7 +277,7 @@ Réponse **201** : la tâche. Un membre du projet reçoit une notification `task
 
 ### GET /tasks/{task}, PUT /tasks/{task}, DELETE /tasks/{task}
 
-Lecture, modification (`title`, `description`, `priority`, `due_date`, tous optionnels) et suppression.
+Lecture, modification (`title`, `description`, `priority` parmi `basse`, `moyenne` ou `haute`, `due_date`, tous optionnels) et suppression.
 
 ### PATCH /tasks/{task}/assign
 
