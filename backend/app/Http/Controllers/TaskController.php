@@ -41,6 +41,7 @@ class TaskController extends Controller
         $task = Task::create($data + [
             'project_id' => $project->id,
             'column_id'  => $column->id,
+            'status'     => $column->status,
             'position'   => ($column->tasks()->max('position') ?? -1) + 1,
             'created_by' => $request->user()->id,
         ]);
@@ -106,6 +107,7 @@ class TaskController extends Controller
 
         $task->update([
             'column_id' => $target->id,
+            'status'    => $target->status,
             'position'  => $data['position'] ?? (($target->tasks()->max('position') ?? -1) + 1),
         ]);
 
