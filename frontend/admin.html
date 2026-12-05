@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<title>Administration – Taskly</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body data-page="admin" data-crumbs="Administration|Utilisateurs" data-user="Sara M.|Administrateur|Sara Mansouri">
+<main>
+  <div class="d-flex flex-column flex-md-row justify-content-between gap-3 mb-4">
+    <div><div class="eyebrow muted">ADMINISTRATION</div><h1 class="page-title">La bonne équipe, les bons accès.</h1><p class="page-sub mb-0">Gérez les membres, leurs rôles et la santé de votre espace.</p></div>
+    <button class="btn btn-tk px-4 py-2 align-self-md-start" data-bs-toggle="modal" data-bs-target="#inviteModal" style="font-size:.8rem">+&nbsp; Inviter un utilisateur</button>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-md-4"><div class="stat tilt-3d" data-tilt-max="6"><div class="label">Utilisateurs actifs</div><div class="value" id="kUsers">4</div><div class="hint">Tous les membres ont accès</div></div></div>
+    <div class="col-md-4"><div class="stat tilt-3d" data-tilt-max="6"><div class="label">Projet actif</div><div class="value">1</div><div class="hint" id="kTasks">devWeb · 12 tâches</div></div></div>
+    <div class="col-md-4"><div class="stat lime tilt-3d" data-tilt-max="6"><div class="label">Taux de réalisation</div><div class="value" id="kRate">33 %</div><div class="hint" id="kRateSub">4 tâches terminées sur 12</div></div></div>
+  </div>
+
+  <!-- Annuaire -->
+  <div class="tk-card p-0 overflow-hidden mb-5" style="height:auto">
+    <div class="d-flex flex-wrap align-items-center gap-3 p-4">
+      <h3 class="fs-5 mb-0">Membres de l’espace</h3><span class="badge" style="background:var(--tk-surface);color:var(--tk-muted);font-weight:500" id="memberCount">4 membres</span>
+      <div class="ms-auto d-flex gap-2 flex-grow-1 flex-md-grow-0">
+        <input type="search" class="form-control form-control-sm border-0" id="userSearch" placeholder="Rechercher un membre…" style="background:var(--tk-surface);min-width:220px;font-size:.72rem">
+        <select class="form-select form-select-sm border-0" id="roleFilter" style="background-color:var(--tk-surface);width:auto;font-size:.68rem;font-weight:500">
+          <option value="">Tous les rôles</option><option>Chef de projet</option><option>Administrateur</option><option>Membre de l’équipe</option></select>
+      </div>
+    </div>
+    <div class="table-responsive"><table class="table tk-table">
+      <thead><tr><th>Utilisateur</th><th>Rôle</th><th>Statut</th><th>Dernière activité</th><th>Action</th></tr></thead>
+      <tbody id="userRows"></tbody>
+    </table></div>
+    <div class="text-center text-muted-tk small py-4 d-none" id="noUser">Aucun membre ne correspond à votre recherche.</div>
+  </div>
+
+  <h2 class="fs-4">Des rôles clairs pour mieux collaborer</h2>
+  <p class="text-muted-tk small mb-4">Chaque rôle inclut les droits du membre de l’équipe.</p>
+  <div class="row g-3">
+    <div class="col-md-4"><div class="tk-card tilt-3d" data-tilt-max="5" style="padding:20px"><div class="mb-3"><span class="num me-3" style="font-size:.7rem;font-weight:600;color:var(--tk-green)">01</span><strong>Membre de l’équipe</strong></div><ul class="list-unstyled text-muted-tk mb-0" style="font-size:.7rem;line-height:2"><li>Consulter et modifier les tâches</li><li>Commenter et recevoir les notifications</li><li>Gérer son profil</li></ul></div></div>
+    <div class="col-md-4"><div class="tk-card tilt-3d" data-tilt-max="5" style="padding:20px"><div class="mb-3"><span class="num me-3" style="font-size:.7rem;font-weight:600;color:var(--tk-green)">02</span><strong>Chef de projet</strong></div><ul class="list-unstyled text-muted-tk mb-0" style="font-size:.7rem;line-height:2"><li>Tous les droits du membre, plus :</li><li>Gérer les projets et les colonnes</li><li>Assigner les tâches à l’équipe</li></ul></div></div>
+    <div class="col-md-4"><div class="tk-card alt tilt-3d" data-tilt-max="5" style="padding:20px"><div class="mb-3"><span class="num me-3" style="font-size:.7rem;font-weight:600;color:var(--tk-green)">03</span><strong>Administrateur</strong></div><ul class="list-unstyled text-muted-tk mb-0" style="font-size:.7rem;line-height:2"><li>Tous les droits du membre, plus :</li><li>Administrer les utilisateurs et les rôles</li><li>Consulter les statistiques globales</li></ul></div></div>
+  </div>
+  <p class="page-foot">Seuls les administrateurs peuvent modifier les rôles et gérer les utilisateurs.</p>
+</main>
+
+<!-- Modale : modifier le rôle -->
+<div class="modal fade" id="roleModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0" style="border-radius:12px">
+  <div class="modal-header border-0"><h5 class="modal-title">Modifier le rôle</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body"><p class="small text-muted-tk" id="roleWho"></p><label class="form-label">Rôle</label>
+    <select class="form-select" id="roleSelect"><option>Chef de projet</option><option>Administrateur</option><option>Membre de l’équipe</option></select></div>
+  <div class="modal-footer border-0"><button class="btn btn-tk-light" data-bs-dismiss="modal">Annuler</button><button class="btn btn-tk" id="roleSave">Enregistrer</button></div>
+</div></div></div>
+
+<!-- Modale : inviter -->
+<div class="modal fade" id="inviteModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0" style="border-radius:12px">
+  <form id="inviteForm" class="needs-validation" novalidate>
+    <div class="modal-header border-0"><h5 class="modal-title">Inviter un utilisateur</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label">Nom complet</label><input class="form-control" id="iName" required><div class="invalid-feedback">Saisissez un nom.</div></div>
+      <div class="mb-3"><label class="form-label">Adresse e-mail</label><input type="email" class="form-control" id="iMail" required><div class="invalid-feedback">Saisissez une adresse e-mail valide.</div></div>
+      <label class="form-label">Rôle</label><select class="form-select" id="iRole"><option>Membre de l’équipe</option><option>Chef de projet</option><option>Administrateur</option></select>
+    </div>
+    <div class="modal-footer border-0"><button type="button" class="btn btn-tk-light" data-bs-dismiss="modal">Annuler</button><button class="btn btn-tk">Envoyer l’invitation</button></div>
+  </form>
+</div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/three-hero.js"></script>
+<script src="js/admin.js"></script>
+</body>
+</html>
