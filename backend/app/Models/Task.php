@@ -9,9 +9,9 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class Task extends Model
 {
     protected $fillable = [
-        'project_id', 'column_id', 'title', 'description', 'priority',
-        'due_date', 'position', 'assigned_to', 'created_by',
-    ];
+    'project_id', 'column_id', 'title', 'description', 'priority', 'status',
+    'due_date', 'position', 'assigned_to', 'created_by',
+];
 
     protected $casts = ['due_date' => 'date'];
 
