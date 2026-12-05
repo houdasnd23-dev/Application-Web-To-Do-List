@@ -308,7 +308,7 @@ Exemple de réponse :
 
 ### GET /tasks/{task}, PUT /tasks/{task}, DELETE /tasks/{task}
 
-Lecture, modification (`title`, `description`, `priority`, `due_date`, tous optionnels) et suppression.
+Lecture, modification (`title`, `description`, `priority` parmi `basse`, `moyenne` ou `haute`, `due_date`, tous optionnels) et suppression.
 
 `DELETE /tasks/{task}` : réponse **200** `{ "message": "Tâche supprimée." }`. Les commentaires de la tâche sont supprimés avec elle.
 

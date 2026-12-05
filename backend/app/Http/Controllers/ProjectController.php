@@ -56,7 +56,11 @@ class ProjectController extends Controller
 
             // colonnes par défaut
             foreach (['À faire', 'En cours', 'Terminé'] as $i => $name) {
-                $project->columns()->create(['name' => $name, 'position' => $i]);
+                $project->columns()->create([
+                    'name'     => $name,
+                    'position' => $i,
+                    'status'   => ['a_faire', 'en_cours', 'termine'][$i],
+                ]);
             }
 
             return $project;
