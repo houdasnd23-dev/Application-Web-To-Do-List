@@ -10,7 +10,7 @@ class Column extends Model
 {
     protected $table = 'columns';
 
-    protected $fillable = ['project_id', 'name', 'position'];
+    protected $fillable = ['project_id', 'name', 'position', 'status'];
 
     public function project(): BelongsTo
     {

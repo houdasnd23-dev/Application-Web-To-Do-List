@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Notification extends Model
 {
-    protected $fillable = ['user_id', 'type', 'message', 'data', 'read_at'];
+    protected $fillable = ['user_id', 'task_id', 'type', 'message', 'data', 'read_at'];
 
     protected $casts = [
         'data' => 'array',
@@ -16,6 +16,6 @@ class Notification extends Model
 
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Task::class);
     }
 }
