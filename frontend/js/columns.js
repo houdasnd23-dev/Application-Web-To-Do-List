@@ -1,109 +1,198 @@
 /* =====================================================================
-   columns.js — Page 09 : Gestion des colonnes (columns.html)
-   ---------------------------------------------------------------------
-   Rôle : le Chef de projet renomme, déplace, ajoute, supprime ou
-          réinitialise les colonnes du tableau Kanban.
-   Règles métier :
-     - une colonne contenant des tâches ne peut pas être supprimée ;
-     - un tableau garde au moins 2 colonnes ;
-     - deux colonnes ne peuvent pas porter le même nom.
-   Données : localStorage 'taskly.columns.v1'
-   Dépend de : data.js (COLUMNS, Store), utils.js (esc, lsGet, lsSet, flash),
-               Bootstrap (modale + menu déroulant).
-   LIMITE ACTUELLE : board.js lit encore la liste fixe COLUMNS de data.js.
-   Pour que le tableau reflète ces changements, il faudra lui faire lire
-   'taskly.columns.v1' (ou l'API) à la place de COLUMNS.
+   columns.js — Gestion des colonnes connectée à l'API Laravel
    ===================================================================== */
+(async function () {
+  if (!Auth.requireAuth()) return;
 
-const COLS_KEY = 'taskly.columns.v1';
-// Colonnes : celles enregistrées, sinon les 4 colonnes par défaut de data.js
-let cols = lsGet(COLS_KEY, null) || COLUMNS.map(c => ({ key: c.key, label: c.label }));
-const tasks = Store.tasks();                         // sert à compter les tâches par colonne
+  const user = Auth.getUser();
+  const grid = document.getElementById('colGrid');
+  const modalEl = document.getElementById('colModal');
+  const modal = new bootstrap.Modal(modalEl);
+  const colForm = document.getElementById('colForm');
+  const colName = document.getElementById('colName');
+  const addColBtn = document.getElementById('addCol');
+  const projSelect = document.getElementById('colProjSelect');
 
-const grid = document.getElementById('colGrid');
-const modalEl = document.getElementById('colModal');
-const modal = new bootstrap.Modal(modalEl);          // fenêtre « Ajouter / Renommer »
-const colForm = document.getElementById('colForm');
-const colName = document.getElementById('colName');
-let editing = null;                                  // index de la colonne en cours de renommage ; null = on ajoute
+  let project = null;
+  let cols = [];
+  let canManage = false;
+  let editing = null; // index dans cols, ou null si ajout
 
-const persist = () => lsSet(COLS_KEY, cols);         // sauvegarde après chaque modification
+  function render() {
+    document.getElementById('colCount').textContent = `${cols.length} colonne${cols.length > 1 ? 's' : ''}`;
+    if (!cols.length) {
+      grid.innerHTML = '<div class="col-12"><div class="tk-card text-center text-muted-tk py-4">Aucune colonne dans ce projet.</div></div>';
+      return;
+    }
 
-/** Affiche toutes les colonnes (avec leur menu ··· et leurs 2 premières tâches). */
-function render() {
-  document.getElementById('colCount').textContent = `${cols.length} colonne${cols.length > 1 ? 's' : ''}`;
-  grid.innerHTML = cols.map((c, i) => {
-    const list = tasks.filter(t => t.status === c.key);   // tâches de cette colonne
-    return `<div class="col-12 col-md-6 col-xl-3"><div class="kb-col">
-      <div class="kb-head"><span class="kb-dot" style="--dot:#2f7158"></span>${esc(c.label)}
-        <div class="dropdown ms-auto"><button class="kb-more btn p-0 border-0" data-bs-toggle="dropdown" aria-label="Actions de la colonne ${esc(c.label)}">···</button>
-          <ul class="dropdown-menu dropdown-menu-end" style="font-size:.78rem">
-            <li><button class="dropdown-item" data-act="rename" data-i="${i}">Renommer</button></li>
-            <li><button class="dropdown-item ${i === 0 ? 'disabled' : ''}" data-act="left" data-i="${i}">Déplacer à gauche</button></li>
-            <li><button class="dropdown-item ${i === cols.length - 1 ? 'disabled' : ''}" data-act="right" data-i="${i}">Déplacer à droite</button></li>
-            <li><hr class="dropdown-divider"></li>
-            <li><button class="dropdown-item text-danger" data-act="del" data-i="${i}">Supprimer</button></li>
-          </ul></div></div>
-      <div class="text-muted-tk mb-2" style="font-size:.65rem">${list.length} tâche${list.length > 1 ? 's' : ''}</div>
-      <div class="kb-body">${list.slice(0, 2).map(t => `<div class="kb-card"><div class="kb-title">${esc(t.title)}</div><span class="kb-id">${esc(t.id)}</span></div>`).join('')}</div>
-      <a class="kb-add" href="board.html">+&nbsp; Ajouter une tâche</a>
-    </div></div>`;
-  }).join('');
-}
-
-/* ---------- Actions du menu ··· (délégation d'événements sur la grille) ---------- */
-grid.addEventListener('click', e => {
-  const b = e.target.closest('[data-act]');
-  if (!b) return;
-  const i = +b.dataset.i;                            // index de la colonne concernée
-  const act = b.dataset.act;
-
-  if (act === 'rename') {                            // ouvre la modale pré-remplie
-    editing = i; colName.value = cols[i].label;
-    document.getElementById('colModalTitle').textContent = 'Renommer la colonne';
-    colForm.classList.remove('was-validated'); modal.show();
+    grid.innerHTML = cols.map((c, i) => {
+      const list = c.tasks || [];
+      const dot = TasklyFmt.colDotColor(c.name);
+      return `<div class="col-12 col-md-6 col-xl-3"><div class="kb-col">
+        <div class="kb-head"><span class="kb-dot" style="--dot:${dot}"></span>${esc(c.name)}
+          ${canManage ? `<div class="dropdown ms-auto"><button class="kb-more btn p-0 border-0" data-bs-toggle="dropdown" aria-label="Actions de la colonne ${esc(c.name)}">···</button>
+            <ul class="dropdown-menu dropdown-menu-end" style="font-size:.78rem">
+              <li><button class="dropdown-item" data-act="rename" data-i="${i}">Renommer</button></li>
+              <li><button class="dropdown-item ${i === 0 ? 'disabled' : ''}" data-act="left" data-i="${i}">Déplacer à gauche</button></li>
+              <li><button class="dropdown-item ${i === cols.length - 1 ? 'disabled' : ''}" data-act="right" data-i="${i}">Déplacer à droite</button></li>
+              <li><hr class="dropdown-divider"></li>
+              <li><button class="dropdown-item text-danger" data-act="del" data-i="${i}">Supprimer</button></li>
+            </ul></div>` : ''}
+        </div>
+        <div class="text-muted-tk mb-2" style="font-size:.65rem">${list.length} tâche${list.length > 1 ? 's' : ''}</div>
+        <div class="kb-body">${list.slice(0, 2).map(t => `<a href="task.html?id=${t.id}" class="kb-card"><div class="kb-title">${esc(t.title)}</div><span class="kb-id">#${t.id}</span></a>`).join('')}</div>
+        <a class="kb-add" href="board.html?project=${project.id}">+&nbsp; Ouvrir dans le tableau</a>
+      </div></div>`;
+    }).join('');
   }
-  if (act === 'left'  && i > 0)               { [cols[i - 1], cols[i]] = [cols[i], cols[i - 1]]; persist(); render(); } // échange avec la voisine
-  if (act === 'right' && i < cols.length - 1) { [cols[i + 1], cols[i]] = [cols[i], cols[i + 1]]; persist(); render(); }
-  if (act === 'del') {
-    if (tasks.some(t => t.status === cols[i].key)) return flash('Videz d’abord la colonne avant de la supprimer.');
-    if (cols.length <= 2) return flash('Un tableau doit garder au moins 2 colonnes.');
-    if (!confirm(`Supprimer la colonne « ${cols[i].label} » ?`)) return;   // action sensible : confirmation
-    cols.splice(i, 1); persist(); render();
+
+  async function loadProject(projectId) {
+    try {
+      const projects = await apiFetch('/projects');
+      if (!projects.length) {
+        document.getElementById('colProjName').textContent = 'Aucun projet';
+        grid.innerHTML = '<div class="col-12"><div class="tk-card text-center text-muted-tk py-4">Aucun projet disponible.</div></div>';
+        return;
+      }
+
+      if (projectId) setActiveProjectId(projectId);
+      const { project: activeSummary } = await resolveActiveProject(projects);
+
+      if (projects.length > 1) {
+        projSelect.classList.remove('d-none');
+        projSelect.innerHTML = projects.map(p =>
+          `<option value="${p.id}" ${Number(p.id) === Number(activeSummary.id) ? 'selected' : ''}>${esc(p.name)}</option>`
+        ).join('');
+      } else {
+        projSelect.classList.add('d-none');
+      }
+
+      project = await apiFetch(`/projects/${activeSummary.id}`);
+      cols = (project.columns || []).sort((a, b) => a.position - b.position);
+      canManage = Auth.canManageProject(user, project);
+
+      document.getElementById('colProjName').textContent = project.name;
+      document.getElementById('colProjRole').textContent = Auth.roleLabel(user);
+      document.getElementById('backToBoardBtn').href = `board.html?project=${project.id}`;
+      addColBtn.classList.toggle('d-none', !canManage);
+      window.TasklyLayout?.setCrumbs(['Projets', project.name, 'Gestion des colonnes']);
+
+      render();
+      if (!canManage) {
+        flash('Seul le chef créateur du projet ou un administrateur peut modifier les colonnes.');
+      }
+    } catch (err) {
+      flash(err.message || 'Impossible de charger les colonnes.');
+    }
   }
-});
 
-/* ---------- Boutons de la barre d'outils ---------- */
-document.getElementById('addCol').addEventListener('click', () => {
-  editing = null; colForm.reset(); colForm.classList.remove('was-validated');
-  document.getElementById('colModalTitle').textContent = 'Ajouter une colonne';
-  modal.show();
-});
-document.getElementById('resetCols').addEventListener('click', () => {
-  if (!confirm('Rétablir les colonnes par défaut ?')) return;
-  cols = COLUMNS.map(c => ({ key: c.key, label: c.label })); persist(); render();
-});
+  projSelect.addEventListener('change', e => {
+    const id = Number(e.target.value);
+    history.replaceState(null, '', `columns.html?project=${id}`);
+    loadProject(id);
+  });
 
-/* ---------- Validation du nom (unique, insensible à la casse) ---------- */
-colName.addEventListener('input', () => {
-  const v = colName.value.trim().toLowerCase();
-  const dup = cols.some((c, i) => i !== editing && c.label.toLowerCase() === v); // ignore la colonne qu'on renomme
-  colName.setCustomValidity(dup ? 'dup' : '');
-  document.getElementById('colErr').textContent = dup ? 'Ce nom existe déjà.' : 'Donnez un nom à la colonne.';
-});
+  grid.addEventListener('click', async e => {
+    const b = e.target.closest('[data-act]');
+    if (!b || !canManage) return;
+    const i = +b.dataset.i;
+    const act = b.dataset.act;
+    const col = cols[i];
 
-/* ---------- Enregistrement (ajout ou renommage) ---------- */
-colForm.addEventListener('submit', e => {
-  e.preventDefault();
-  colName.dispatchEvent(new Event('input'));         // force la vérification du doublon
-  colForm.classList.add('was-validated');
-  if (!colForm.checkValidity() || !colName.value.trim()) return;
+    if (act === 'rename') {
+      editing = i;
+      clearFormError(colForm);
+      colName.value = col.name;
+      document.getElementById('colModalTitle').textContent = 'Renommer la colonne';
+      colForm.classList.remove('was-validated');
+      modal.show();
+    }
 
-  const label = colName.value.trim();
-  if (editing === null) cols.push({ key: 'col-' + Date.now(), label }); // clé unique générée pour une nouvelle colonne
-  else cols[editing].label = label;
-  // TODO backend : POST /api/projects/:id/columns (ajout) ou PATCH .../columns/:colId (renommer / réordonner)
-  persist(); render(); modal.hide();
-});
+    if ((act === 'left' && i > 0) || (act === 'right' && i < cols.length - 1)) {
+      const targetIdx = act === 'left' ? i - 1 : i + 1;
+      const other = cols[targetIdx];
+      try {
+        await Promise.all([
+          apiFetch(`/columns/${col.id}`, { method: 'PUT', body: { position: targetIdx } }),
+          apiFetch(`/columns/${other.id}`, { method: 'PUT', body: { position: i } })
+        ]);
+        [cols[i], cols[targetIdx]] = [cols[targetIdx], cols[i]];
+        cols[i].position = i;
+        cols[targetIdx].position = targetIdx;
+        render();
+        flash('Ordre mis à jour.');
+      } catch (err) {
+        flash(err.message);
+      }
+    }
 
-render();
+    if (act === 'del') {
+      if ((col.tasks || []).length > 0) return flash('Videz d’abord la colonne avant de la supprimer.');
+      if (cols.length <= 2) return flash('Un tableau doit garder au moins 2 colonnes.');
+      if (!confirm(`Supprimer la colonne « ${col.name} » ?`)) return;
+      try {
+        await apiFetch(`/columns/${col.id}`, { method: 'DELETE' });
+        cols.splice(i, 1);
+        render();
+        flash('Colonne supprimée.');
+      } catch (err) {
+        flash(err.message);
+      }
+    }
+  });
+
+  addColBtn.addEventListener('click', () => {
+    editing = null;
+    clearFormError(colForm);
+    colForm.reset();
+    colForm.classList.remove('was-validated');
+    document.getElementById('colModalTitle').textContent = 'Ajouter une colonne';
+    modal.show();
+  });
+
+  colName.addEventListener('input', () => {
+    const v = colName.value.trim().toLowerCase();
+    const dup = cols.some((c, i) => i !== editing && c.name.toLowerCase() === v);
+    colName.setCustomValidity(dup ? 'dup' : '');
+    document.getElementById('colErr').textContent = dup ? 'Ce nom existe déjà.' : 'Donnez un nom à la colonne.';
+  });
+
+  colForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    clearFormError(colForm);
+    colName.dispatchEvent(new Event('input'));
+    colForm.classList.add('was-validated');
+    if (!colForm.checkValidity() || !colName.value.trim()) return;
+
+    const label = colName.value.trim();
+    const btn = colForm.querySelector('button[type="submit"], button.btn-tk');
+    btn.disabled = true;
+
+    try {
+      if (editing === null) {
+        const created = await apiFetch(`/projects/${project.id}/columns`, {
+          method: 'POST',
+          body: { name: label }
+        });
+        created.tasks = [];
+        cols.push(created);
+        flash('Colonne ajoutée.');
+      } else {
+        const updated = await apiFetch(`/columns/${cols[editing].id}`, {
+          method: 'PUT',
+          body: { name: label }
+        });
+        cols[editing].name = updated.name;
+        flash('Colonne renommée.');
+      }
+      render();
+      modal.hide();
+    } catch (err) {
+      showFormError(colForm, err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  await loadProject(getActiveProjectId());
+})();

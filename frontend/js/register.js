@@ -1,15 +1,20 @@
 /* =====================================================================
    register.js — Page 06 : Inscription (register.html)
    ---------------------------------------------------------------------
-   Rôle : valider le formulaire de création de compte, puis rediriger
-          vers la page de connexion.
-   Dépend de : utils.js (flash). Bootstrap gère l'affichage des erreurs
-               grâce à la classe `was-validated` sur le <form>.
+   Rôle : valider le formulaire, appeler POST /api/register, enregistrer
+          le téléphone optionnel via PUT /api/profile puis connecter.
    ===================================================================== */
 
 const form = document.getElementById('registerForm');
-const pwd  = document.getElementById('rPwd');   // champ « Mot de passe »
-const pwd2 = document.getElementById('rPwd2');  // champ « Confirmer le mot de passe »
+const nameEl = document.getElementById('rName');
+const mailEl = document.getElementById('rMail');
+const telEl  = document.getElementById('rTel');
+const pwd    = document.getElementById('rPwd');
+const pwd2   = document.getElementById('rPwd2');
+
+if (Auth.isAuthenticated()) {
+  location.replace('dashboard.html');
+}
 
 /* ---------- Afficher / masquer le mot de passe (icône œil) ---------- */
 document.getElementById('togglePwd').addEventListener('click', () => {
@@ -18,23 +23,57 @@ document.getElementById('togglePwd').addEventListener('click', () => {
   document.querySelector('#togglePwd i').className = 'bi ' + (show ? 'bi-eye-slash' : 'bi-eye');
 });
 
-/* ---------- Confirmation du mot de passe ----------
-   setCustomValidity('texte') rend le champ INVALIDE ; setCustomValidity('') le rend valide.
-   Ainsi Bootstrap affiche le message « ne correspondent pas » tout seul. */
+/* ---------- Confirmation du mot de passe ---------- */
 const checkMatch = () =>
   pwd2.setCustomValidity(pwd2.value && pwd2.value === pwd.value ? '' : 'Les mots de passe ne correspondent pas.');
-[pwd, pwd2].forEach(el => el.addEventListener('input', checkMatch)); // revérifie à chaque frappe
+[pwd, pwd2].forEach(el => el.addEventListener('input', checkMatch));
 
 /* ---------- Envoi du formulaire ---------- */
-form.addEventListener('submit', e => {
-  e.preventDefault();                       // empêche le rechargement de la page
+form.addEventListener('submit', async e => {
+  e.preventDefault();
+  clearFormError(form);
   checkMatch();
-  form.classList.add('was-validated');      // active l'affichage des erreurs Bootstrap
-  if (!form.checkValidity()) return;        // stop si un champ est invalide
+  form.classList.add('was-validated');
+  if (!form.checkValidity()) return;
 
-  // TODO backend : fetch('/api/register', { method: 'POST', body: JSON.stringify({ name, email, phone, password }) })
-  // - Le rôle « Membre » est attribué CÔTÉ SERVEUR (jamais choisi par le navigateur).
-  // - Le mot de passe n'est volontairement PAS stocké dans le navigateur.
-  flash('Compte créé. Vous pouvez vous connecter.');
-  setTimeout(() => { location.href = 'login.html'; }, 900); // laisse le temps de lire le message
+  const btn = form.querySelector('button[type="submit"]');
+  const prevText = btn.textContent;
+  btn.disabled = true;
+  btn.textContent = 'Création en cours…';
+
+  try {
+    const res = await apiFetch('/register', {
+      method: 'POST',
+      skipAuthRedirect: true,
+      body: {
+        name: nameEl.value.trim(),
+        email: mailEl.value.trim(),
+        password: pwd.value,
+        password_confirmation: pwd2.value
+      }
+    });
+
+    Auth.setSession(res.token, res.user, true);
+
+    const phone = telEl.value.trim();
+    if (phone) {
+      try {
+        const updated = await apiFetch('/profile', {
+          method: 'PUT',
+          body: { phone }
+        });
+        Auth.setUser(updated);
+      } catch {
+        // Ne pas bloquer l'inscription si la mise à jour du téléphone échoue
+      }
+    }
+
+    flash('Compte créé ! Bienvenue sur Taskly.');
+    setTimeout(() => { location.href = 'dashboard.html'; }, 600);
+  } catch (err) {
+    showFormError(form, err.message || 'Impossible de créer le compte.');
+  } finally {
+    btn.disabled = false;
+    btn.textContent = prevText;
+  }
 });

@@ -35,7 +35,7 @@
       <!-- Section équipe : le champ propose les membres connus (datalist) ou accepte une adresse e-mail -->
       <h3 class="fs-5 mb-3">Équipe du projet</h3>
       <label class="form-label" for="prMember">Ajouter des membres</label>
-      <div class="d-flex gap-2 mb-2"><input class="form-control" id="prMember" list="memberList" placeholder="Rechercher par nom ou adresse e-mail"><button type="button" class="btn btn-tk-light" id="addMember">Ajouter</button></div>
+      <div class="d-flex gap-2 mb-2"><input class="form-control" id="prMember" list="memberList" placeholder="Saisir l’adresse e-mail d’un membre"><button type="button" class="btn btn-tk-light" id="addMember">Ajouter</button></div>
       <datalist id="memberList"></datalist>
       <div class="invalid-feedback d-block text-danger small" id="memberErr"></div>
       <div class="d-flex flex-wrap gap-2 p-2 rounded-2 mb-4" id="chips" style="background:var(--tk-col);min-height:42px"></div>
@@ -59,6 +59,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="js/data.js"></script>
 <script src="js/utils.js"></script>
+<script src="js/api.js"></script>
 <script src="js/layout.js"></script>
 <script src="js/project-new.js"></script>
 </body>

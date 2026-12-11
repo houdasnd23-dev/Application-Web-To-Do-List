@@ -24,14 +24,15 @@
   <h1 class="page-title">Gérer les colonnes</h1>
   <p class="page-sub mb-4">Personnalisez les étapes du tableau et l’ordre de progression des tâches.</p>
   <div class="tk-card d-flex flex-wrap align-items-center gap-4 mb-3" style="padding:14px 20px;height:auto">
-    <div><div class="text-muted-tk" style="font-size:.58rem">PROJET ACTUEL</div><strong>devWeb</strong></div>
-    <span class="text-muted-tk small">Chef de projet</span>
-    <a href="board.html" class="btn btn-light btn-sm ms-auto" style="font-size:.72rem">Retour au tableau</a>
+    <div><div class="text-muted-tk" style="font-size:.58rem">PROJET ACTUEL</div><strong id="colProjName">Chargement…</strong></div>
+    <span class="text-muted-tk small" id="colProjRole"></span>
+    <select id="colProjSelect" class="form-select form-select-sm d-none" style="width:auto;font-size:.75rem"></select>
+    <a href="board.html" id="backToBoardBtn" class="btn btn-light btn-sm ms-auto" style="font-size:.72rem">Retour au tableau</a>
   </div>
   <div class="d-flex align-items-center gap-2 mb-3">
     <span class="text-muted-tk small" id="colCount"></span>
-    <button class="btn btn-light bg-white btn-sm ms-auto px-3" id="resetCols" style="font-size:.72rem">Réinitialiser</button>
-    <button class="btn btn-tk btn-sm px-3" id="addCol" style="font-size:.72rem">+&nbsp; Ajouter une colonne</button>
+    <button class="btn btn-light bg-white btn-sm ms-auto px-3 d-none" id="resetCols" style="font-size:.72rem">Réinitialiser</button>
+    <button class="btn btn-tk btn-sm ms-auto px-3 d-none" id="addCol" style="font-size:.72rem">+&nbsp; Ajouter une colonne</button>
   </div>
   <!-- Grille des colonnes générée par columns.js -->
   <div class="row g-3" id="colGrid"></div>
@@ -47,6 +48,7 @@
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="js/data.js"></script>
 <script src="js/utils.js"></script>
+<script src="js/api.js"></script>
 <script src="js/layout.js"></script>
 <script src="js/columns.js"></script>
 </body>

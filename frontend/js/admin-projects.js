@@ -1,75 +1,127 @@
 /* =====================================================================
-   admin-projects.js — Page 11 : Administration globale des projets
-                       (admin-projects.html)
-   ---------------------------------------------------------------------
-   Rôle : l'administrateur voit tous les projets, les filtre (texte,
-          statut, équipe) et peut archiver / restaurer un projet.
-   Données : 'taskly.projects.v1' (partagé avec project-new.js).
-   Dépend de : utils.js (esc, lsSet, getProjects, DEFAULT_PROJECTS, PROJECTS_KEY).
-   NB : les chiffres des 4 cartes du haut partent des valeurs de la maquette
-        (18 / 24 / 6 / 42) et s'ajustent avec les projets créés ou archivés.
-        Avec le backend, ces totaux viendront de l'API.
+   admin-projects.js — Page 11 : Administration globale des projets (API)
    ===================================================================== */
+(async function () {
+  if (!Auth.requireAuth()) return;
 
-let projects = getProjects();
-const rows = document.getElementById('projRows');
-const pSearch = document.getElementById('pSearch');
-const pStatus = document.getElementById('pStatus');
-const pTeam   = document.getElementById('pTeam');
+  const currentUser = Auth.getUser();
+  if (Auth.roleName(currentUser) !== 'admin') {
+    flash('Accès réservé aux administrateurs.');
+    setTimeout(() => location.replace('dashboard.html'), 700);
+    return;
+  }
 
-/** Classe CSS (couleur) de la pastille de statut. */
-const statusClass = s => ({ 'En cours': 'st-doing', 'À valider': 'st-review', 'En pause': 'st-review', 'Archivé': 'st-todo', 'Terminé': 'st-done' }[s] || 'st-todo');
+  let projects = [];
+  const rows = document.getElementById('projRows');
+  const pSearch = document.getElementById('pSearch');
+  const pStatus = document.getElementById('pStatus');
+  const pTeam = document.getElementById('pTeam');
 
-// Remplit le filtre « équipes » avec les équipes réellement présentes (sans doublon grâce à Set)
-[...new Set(projects.map(p => p.team))].forEach(t => pTeam.add(new Option(t, t)));
+  function computeStatus(p) {
+    const today = new Date().toISOString().slice(0, 10);
+    if (p.end_date && p.end_date < today) return 'Échéance dépassée';
+    if (p.start_date && p.start_date > today) return 'À venir';
+    return 'En cours';
+  }
 
-/** Affiche le tableau filtré + met à jour les statistiques et le pied de tableau. */
-function render() {
-  const q = pSearch.value.trim().toLowerCase();
-  // On garde l'index d'origine (i) pour retrouver le bon projet après filtrage
-  const list = projects.map((p, i) => ({ ...p, i })).filter(p =>
-    (!pStatus.value || p.status === pStatus.value) &&
-    (!pTeam.value || p.team === pTeam.value) &&
-    (!q || (p.name + p.code).toLowerCase().includes(q)));
+  const statusClass = s => ({
+    'En cours': 'st-doing',
+    'À venir': 'st-todo',
+    'Échéance dépassée': 'st-review'
+  }[s] || 'st-todo');
 
-  rows.innerHTML = list.map(p => `<tr>
-    <td><div class="fw-semibold">${esc(p.name)}</div><div class="text-muted-tk" style="font-size:.65rem">${esc(p.code)}</div></td>
-    <td>${esc(p.lead)}</td><td>${p.members}</td>
-    <td><span class="pill ${statusClass(p.status)} px-3 py-2">${esc(p.status)}</span></td>
-    <td style="min-width:140px"><div class="d-flex align-items-center gap-2"><div class="progress tk flex-grow-1"><div class="progress-bar" style="width:${p.pct}%"></div></div><span class="small">${p.pct} %</span></div></td>
-    <td><div class="dropdown"><button class="btn p-0 border-0 fw-bold" data-bs-toggle="dropdown" aria-label="Actions pour ${esc(p.name)}">···</button>
-      <ul class="dropdown-menu dropdown-menu-end" style="font-size:.78rem">
-        <li><a class="dropdown-item" href="board.html">Ouvrir le tableau</a></li>
-        <li><a class="dropdown-item" href="columns.html">Gérer les colonnes</a></li>
-        <li><hr class="dropdown-divider"></li>
-        <li><button class="dropdown-item ${p.status === 'Archivé' ? '' : 'text-danger'}" data-toggle-arch="${p.i}">${p.status === 'Archivé' ? 'Restaurer' : 'Archiver'}</button></li>
-      </ul></div></td></tr>`).join('');
+  function render() {
+    const q = pSearch.value.trim().toLowerCase();
+    const enriched = projects.map(p => ({
+      ...p,
+      code: 'PRJ-' + String(p.id).padStart(3, '0'),
+      lead: p.creator?.name || 'Non défini',
+      status: computeStatus(p)
+    }));
 
-  document.getElementById('noProj').classList.toggle('d-none', list.length > 0); // message « aucun résultat »
+    const list = enriched.filter(p =>
+      (!pStatus.value || p.status === pStatus.value) &&
+      (!pTeam.value || p.lead === pTeam.value) &&
+      (!q || `${p.name} ${p.code} ${p.description || ''}`.toLowerCase().includes(q))
+    );
 
-  // Statistiques : base de la maquette + projets ajoutés / archivés
-  const extra = Math.max(0, projects.length - DEFAULT_PROJECTS.length);
-  const arch  = projects.filter(p => p.status === 'Archivé').length;
-  document.getElementById('kTotal').textContent  = 24 + extra;
-  document.getElementById('kActive').textContent = 18 + extra - arch;
-  document.getElementById('kArch').textContent   = 6 + arch;
-  document.getElementById('projFoot').textContent = `Affichage de ${list.length} projet${list.length > 1 ? 's' : ''} sur ${24 + extra}`;
-}
+    rows.innerHTML = list.map(p => `<tr>
+      <td>
+        <div class="fw-semibold">${esc(p.name)}</div>
+        <div class="text-muted-tk" style="font-size:.65rem">${esc(p.code)}</div>
+      </td>
+      <td>${esc(p.lead)}</td>
+      <td>${p.members_count ?? 0}</td>
+      <td><span class="pill ${statusClass(p.status)} px-3 py-2">${esc(p.status)}</span></td>
+      <td>
+        <div class="small fw-medium">${p.tasks_count ?? 0} tâche${(p.tasks_count ?? 0) > 1 ? 's' : ''}</div>
+        <div class="text-muted-tk" style="font-size:.65rem">${esc(TasklyFmt.dateRange(p.start_date, p.end_date))}</div>
+      </td>
+      <td>
+        <div class="dropdown">
+          <button class="btn p-0 border-0 fw-bold" data-bs-toggle="dropdown" aria-label="Actions pour ${esc(p.name)}">···</button>
+          <ul class="dropdown-menu dropdown-menu-end" style="font-size:.78rem">
+            <li><a class="dropdown-item" href="board.html?project=${p.id}">Ouvrir le tableau</a></li>
+            <li><a class="dropdown-item" href="columns.html?project=${p.id}">Gérer les colonnes</a></li>
+            <li><hr class="dropdown-divider"></li>
+            <li><button class="dropdown-item text-danger" data-del-proj="${p.id}">Supprimer</button></li>
+          </ul>
+        </div>
+      </td>
+    </tr>`).join('');
 
-/* ---------- Archiver / restaurer ---------- */
-rows.addEventListener('click', e => {
-  const b = e.target.closest('[data-toggle-arch]');
-  if (!b) return;
-  const p = projects[+b.dataset.toggleArch];
-  // Action sensible → confirmation (la restauration, elle, est sans risque)
-  if (p.status !== 'Archivé' && !confirm(`Archiver le projet « ${p.name} » ?`)) return;
+    document.getElementById('noProj').classList.toggle('d-none', list.length > 0);
 
-  if (p.status === 'Archivé') { p.status = p.prev || 'En cours'; delete p.prev; }  // restaure l'ancien statut
-  else { p.prev = p.status; p.status = 'Archivé'; }                                // mémorise le statut avant archivage
-  // TODO backend : fetch('/api/projects/:id', { method: 'PATCH', body: JSON.stringify({ status }) }) — réservé à l'Administrateur
-  lsSet(PROJECTS_KEY, projects);
-  render();
-});
+    const overdue = enriched.filter(p => p.status === 'Échéance dépassée').length;
+    const active = enriched.length - overdue;
+    document.getElementById('kTotal').textContent = enriched.length;
+    document.getElementById('kActive').textContent = active;
+    document.getElementById('kArch').textContent = overdue;
+    document.getElementById('projFoot').textContent =
+      `Affichage de ${list.length} projet${list.length > 1 ? 's' : ''} sur ${enriched.length}`;
+  }
 
-[pSearch, pStatus, pTeam].forEach(el => el.addEventListener('input', render)); // filtre en direct
-render();
+  async function load() {
+    try {
+      const [projs, dash] = await Promise.all([
+        apiFetch('/projects'),
+        apiFetch('/dashboard')
+      ]);
+      projects = Array.isArray(projs) ? projs : [];
+
+      const leads = [...new Set(projects.map(p => p.creator?.name || 'Non défini'))];
+      pTeam.innerHTML = '<option value="">Tous les responsables</option>';
+      leads.forEach(l => pTeam.add(new Option(l, l)));
+
+      if (dash) {
+        document.getElementById('kTasksTotal').textContent = dash.tasks_total ?? 0;
+        document.getElementById('kUsersHint').textContent = `${dash.users_total ?? 0} utilisateur(s) inscrits`;
+      }
+
+      render();
+    } catch (err) {
+      flash(err.message || 'Impossible de charger les projets.');
+    }
+  }
+
+  rows.addEventListener('click', async e => {
+    const btn = e.target.closest('[data-del-proj]');
+    if (!btn) return;
+    const id = Number(btn.dataset.delProj);
+    const p = projects.find(x => Number(x.id) === id);
+    if (!p || !confirm(`Supprimer définitivement le projet « ${p.name} » et toutes ses tâches ?`)) return;
+
+    try {
+      await apiFetch(`/projects/${id}`, { method: 'DELETE' });
+      projects = projects.filter(x => Number(x.id) !== id);
+      render();
+      window.TasklyLayout?.renderSidebarProjects(projects);
+      flash('Projet supprimé.');
+    } catch (err) {
+      flash(err.message);
+    }
+  });
+
+  [pSearch, pStatus, pTeam].forEach(el => el.addEventListener('input', render));
+  await load();
+})();

@@ -1,103 +1,183 @@
 /* =====================================================================
-   project-new.js — Page 10 : Créer un projet (project-new.html)
-   ---------------------------------------------------------------------
-   Rôle : saisir nom, description, dates, membres et colonnes initiales,
-          avec un aperçu en direct à droite, puis enregistrer le projet.
-   Données : ajoute le projet à 'taskly.projects.v1' (lu par admin-projects.js).
-   Dépend de : data.js (MEMBERS, COLUMNS), utils.js (esc, lsSet, getProjects, flash).
+   project-new.js — Page 10 : Créer un projet connecté à l'API Laravel
    ===================================================================== */
+(async function () {
+  if (!Auth.requireAuth()) return;
 
-const form    = document.getElementById('projForm');
-const prName  = document.getElementById('prName');
-const prStart = document.getElementById('prStart');
-const prEnd   = document.getElementById('prEnd');
-const memberIn  = document.getElementById('prMember');   // champ de recherche d'un membre
-const chipsEl   = document.getElementById('chips');      // pastilles des membres choisis
-const colChipsEl = document.getElementById('colChips');  // pastilles des colonnes initiales
-const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;            // vérification simple d'une adresse e-mail
+  const user = Auth.getUser();
+  const role = Auth.roleName(user);
+  const form = document.getElementById('projForm');
+  const prName = document.getElementById('prName');
+  const prStart = document.getElementById('prStart');
+  const prEnd = document.getElementById('prEnd');
+  const memberIn = document.getElementById('prMember');
+  const chipsEl = document.getElementById('chips');
+  const colChipsEl = document.getElementById('colChips');
+  const emailRe = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-/* ---------- État de la page ---------- */
-let members = ['Amine Benali', 'Sara Mansouri', 'Yassine El Amrani'];   // équipe pré-remplie (Figma)
-const colsAvail = COLUMNS.map(c => ({ ...c, on: true }));               // `on` = colonne gardée dans le futur tableau
-// Suggestions de l'autocomplétion du champ « membre »
-document.getElementById('memberList').innerHTML = MEMBERS.map(m => `<option value="${esc(m)}">`).join('');
+  if (role !== 'admin' && role !== 'chef') {
+    showFormError(form, 'Seuls les administrateurs et chefs de projet peuvent créer un projet.');
+    form.querySelector('button[type="submit"], button.btn-tk')?.setAttribute('disabled', 'disabled');
+  }
 
-/* ---------- Membres ---------- */
-function renderChips() {
-  chipsEl.innerHTML = members.map((m, i) =>
-    `<span class="pill st-doing px-2 py-2">${esc(m)} <button type="button" class="btn p-0 border-0 ms-1" data-rm="${i}" aria-label="Retirer ${esc(m)}" style="font-size:.7rem;line-height:1">×</button></span>`
-  ).join('') || '<span class="text-muted-tk small">Aucun membre ajouté.</span>';
-}
+  let members = []; // emails des membres à ajouter (le créateur est ajouté automatiquement par le serveur)
+  const colsAvail = COLUMNS.map(c => ({ ...c, on: true }));
 
-/** Ajoute le membre saisi : doit être dans la liste OU être un e-mail valide, et pas déjà présent. */
-function addMember() {
-  const v = memberIn.value.trim();
-  const err = document.getElementById('memberErr');
-  err.textContent = '';
-  if (!v) return;
-  if (!MEMBERS.includes(v) && !emailRe.test(v)) { err.textContent = 'Choisissez un membre de la liste ou saisissez une adresse e-mail valide.'; return; }
-  if (members.includes(v)) { err.textContent = 'Ce membre est déjà dans l’équipe.'; return; }
-  members.push(v); memberIn.value = ''; renderChips();
-}
-document.getElementById('addMember').addEventListener('click', addMember);
-memberIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMember(); } }); // Entrée = ajouter (et non envoyer le formulaire)
-chipsEl.addEventListener('click', e => { const b = e.target.closest('[data-rm]'); if (b) { members.splice(+b.dataset.rm, 1); renderChips(); } });
+  // Suggestions d'e-mails depuis l'API (/users si admin, sinon membres des projets existants)
+  async function loadMemberSuggestions() {
+    const suggestions = new Map();
+    try {
+      if (role === 'admin') {
+        const res = await apiFetch('/users');
+        (res.data || []).forEach(u => {
+          if (u.email && u.email !== user?.email) suggestions.set(u.email, u.name);
+        });
+      } else {
+        const projs = await apiFetch('/projects');
+        const details = await Promise.all((projs || []).slice(0, 5).map(p => apiFetch(`/projects/${p.id}`).catch(() => null)));
+        details.forEach(p => {
+          (p?.members || []).forEach(m => {
+            if (m.email && m.email !== user?.email) suggestions.set(m.email, m.name);
+          });
+        });
+      }
+    } catch {}
+    document.getElementById('memberList').innerHTML = [...suggestions.entries()]
+      .map(([email, name]) => `<option value="${esc(email)}" label="${esc(name)}">`).join('');
+  }
 
-/* ---------- Colonnes initiales + aperçu ---------- */
-function renderCols() {
-  colChipsEl.innerHTML = colsAvail.map((c, i) =>
-    `<button type="button" class="pill st-${c.key} border-0 px-3 py-2" data-col="${i}" aria-pressed="${c.on}" style="opacity:${c.on ? 1 : .4}">${esc(c.label)}</button>`
-  ).join('');
-  // Aperçu : montre les 2 premières colonnes actives avec une carte d'exemple
-  const on = colsAvail.filter(c => c.on).slice(0, 2);
-  document.getElementById('pvCols').innerHTML = on.map((c, i) =>
-    `<div class="col-6"><div class="small fw-medium mb-1">${esc(c.label)}</div><div class="bg-white rounded-2 p-2" style="font-size:.65rem">${i ? 'Première étape' : 'Nouvelle tâche'}</div></div>`
-  ).join('');
-}
-colChipsEl.addEventListener('click', e => {          // clic = activer / désactiver la colonne
-  const b = e.target.closest('[data-col]');
-  if (!b) return;
-  const c = colsAvail[+b.dataset.col];
-  if (c.on && colsAvail.filter(x => x.on).length <= 2) return flash('Gardez au moins 2 colonnes.');
-  c.on = !c.on; renderCols();
-});
+  function renderChips() {
+    chipsEl.innerHTML = members.map((m, i) =>
+      `<span class="pill st-doing px-2 py-2">${esc(m)} <button type="button" class="btn p-0 border-0 ms-1" data-rm="${i}" aria-label="Retirer ${esc(m)}" style="font-size:.7rem;line-height:1">×</button></span>`
+    ).join('') || '<span class="text-muted-tk small">Aucun membre supplémentaire ajouté (vous êtes inclus automatiquement).</span>';
+  }
 
-/* ---------- Aperçu du titre en direct ---------- */
-prName.addEventListener('input', () => {
-  document.getElementById('pvTitle').textContent = prName.value.trim() || 'Votre projet, votre espace.';
-});
+  function addMember() {
+    const v = memberIn.value.trim().toLowerCase();
+    const err = document.getElementById('memberErr');
+    err.textContent = '';
+    if (!v) return;
+    if (!emailRe.test(v)) {
+      err.textContent = 'Saisissez une adresse e-mail valide d’un utilisateur inscrit.';
+      return;
+    }
+    if (user?.email && v === user.email.toLowerCase()) {
+      err.textContent = 'Vous êtes déjà le créateur du projet.';
+      return;
+    }
+    if (members.includes(v)) {
+      err.textContent = 'Ce membre est déjà dans la liste.';
+      return;
+    }
+    members.push(v);
+    memberIn.value = '';
+    renderChips();
+  }
 
-/* ---------- Cohérence des dates : la fin ne peut pas précéder le début ---------- */
-function checkDates() {
-  const bad = prStart.value && prEnd.value && prEnd.value < prStart.value; // les dates ISO (AAAA-MM-JJ) se comparent comme du texte
-  prEnd.setCustomValidity(bad ? 'bad' : '');
-  document.getElementById('prEndMsg').textContent = bad ? 'La date de fin doit suivre la date de début.' : 'Choisissez une date de fin.';
-}
-[prStart, prEnd].forEach(el => el.addEventListener('input', checkDates));
-
-/* ---------- Enregistrement ---------- */
-form.addEventListener('submit', e => {
-  e.preventDefault();
-  checkDates();
-  form.classList.add('was-validated');
-  if (!form.checkValidity()) return;
-
-  const list = getProjects();                        // projets existants (ou valeurs par défaut)
-  list.push({
-    name: prName.value.trim(),
-    code: 'PRJ-' + String(10 + list.length).padStart(3, '0'),   // code provisoire ; le backend générera le vrai
-    lead: 'Amine Benali', team: 'Développement',                // TODO : prendre l'utilisateur connecté
-    members: members.length, status: 'En cours', pct: 0,
-    desc: document.getElementById('prDesc').value.trim(),
-    start: prStart.value, end: prEnd.value,
-    columns: colsAvail.filter(c => c.on).map(c => c.label)
+  document.getElementById('addMember').addEventListener('click', addMember);
+  memberIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); addMember(); } });
+  chipsEl.addEventListener('click', e => {
+    const b = e.target.closest('[data-rm]');
+    if (b) { members.splice(+b.dataset.rm, 1); renderChips(); }
   });
-  lsSet(PROJECTS_KEY, list);
-  // TODO backend : fetch('/api/projects', { method: 'POST', ... }) — réservé au Chef de projet ;
-  //                le rôle DOIT être revérifié côté serveur (le front ne protège rien à lui seul).
-  flash('Projet créé.');
-  setTimeout(() => { location.href = 'admin-projects.html'; }, 800);
-});
 
-renderChips();
-renderCols();
+  function renderCols() {
+    colChipsEl.innerHTML = colsAvail.map((c, i) =>
+      `<button type="button" class="pill st-${c.key} border-0 px-3 py-2" data-col="${i}" aria-pressed="${c.on}" style="opacity:${c.on ? 1 : .4}">${esc(c.label)}</button>`
+    ).join('');
+    const on = colsAvail.filter(c => c.on).slice(0, 2);
+    document.getElementById('pvCols').innerHTML = on.map((c, i) =>
+      `<div class="col-6"><div class="small fw-medium mb-1">${esc(c.label)}</div><div class="bg-white rounded-2 p-2" style="font-size:.65rem">${i ? 'Première étape' : 'Nouvelle tâche'}</div></div>`
+    ).join('');
+  }
+
+  colChipsEl.addEventListener('click', e => {
+    const b = e.target.closest('[data-col]');
+    if (!b) return;
+    const c = colsAvail[+b.dataset.col];
+    if (c.on && colsAvail.filter(x => x.on).length <= 2) return flash('Gardez au moins 2 colonnes.');
+    c.on = !c.on;
+    renderCols();
+  });
+
+  prName.addEventListener('input', () => {
+    document.getElementById('pvTitle').textContent = prName.value.trim() || 'Votre projet, votre espace.';
+  });
+
+  function checkDates() {
+    const bad = prStart.value && prEnd.value && prEnd.value < prStart.value;
+    prEnd.setCustomValidity(bad ? 'bad' : '');
+    document.getElementById('prEndMsg').textContent = bad ? 'La date de fin doit suivre la date de début.' : 'Choisissez une date de fin.';
+  }
+  [prStart, prEnd].forEach(el => el.addEventListener('input', checkDates));
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    clearFormError(form);
+    checkDates();
+    form.classList.add('was-validated');
+    if (!form.checkValidity()) return;
+
+    const btn = form.querySelector('button[type="submit"], button.btn-tk');
+    btn.disabled = true;
+
+    try {
+      // 1. Créer le projet (le backend crée À faire, En cours, Terminé par défaut)
+      const created = await apiFetch('/projects', {
+        method: 'POST',
+        body: {
+          name: prName.value.trim(),
+          description: document.getElementById('prDesc').value.trim() || null,
+          start_date: prStart.value || null,
+          end_date: prEnd.value || null
+        }
+      });
+
+      // 2. Ajouter les membres sélectionnés
+      const memberErrors = [];
+      for (const email of members) {
+        try {
+          await apiFetch(`/projects/${created.id}/members`, {
+            method: 'POST',
+            body: { email }
+          });
+        } catch (mErr) {
+          memberErrors.push(`${email} (${mErr.message})`);
+        }
+      }
+
+      // 3. Synchroniser les colonnes souhaitées (ajouter « À valider » ou retirer une colonne désactivée)
+      const wantedLabels = colsAvail.filter(c => c.on).map(c => c.label);
+      const createdCols = created.columns || [];
+      for (const col of createdCols) {
+        if (!wantedLabels.includes(col.name)) {
+          await apiFetch(`/columns/${col.id}`, { method: 'DELETE' }).catch(() => {});
+        }
+      }
+      for (const label of wantedLabels) {
+        if (!createdCols.some(c => c.name === label)) {
+          await apiFetch(`/projects/${created.id}/columns`, {
+            method: 'POST',
+            body: { name: label }
+          }).catch(() => {});
+        }
+      }
+
+      setActiveProjectId(created.id);
+      if (memberErrors.length) {
+        flash(`Projet créé. Membres non ajoutés : ${memberErrors.join(', ')}`);
+      } else {
+        flash('Projet créé.');
+      }
+      setTimeout(() => { location.href = `board.html?project=${created.id}`; }, 700);
+    } catch (err) {
+      showFormError(form, err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  renderChips();
+  renderCols();
+  loadMemberSuggestions();
+})();
