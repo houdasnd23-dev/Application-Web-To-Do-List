@@ -1,101 +1,119 @@
-# Application Web To-Do List
+# Taskly
 
-## Présentation du projet
+Application web de gestion de projets de type To Do List (Kanban). Elle correspond au projet 5 de la liste des projets PHP : des projets, des colonnes, des tâches assignées aux membres, des commentaires et des notifications.
 
-Application web de gestion des tâches permettant aux utilisateurs d'organiser leurs activités, de suivre leur progression et de gérer leurs tâches depuis une interface centralisée.
+Ce dépôt contient le **backend** : une API REST en Laravel. L'interface web viendra la consommer.
 
-Le projet vise à proposer une solution simple, intuitive et efficace pour améliorer l'organisation personnelle et la gestion quotidienne du travail.
+## Fonctionnalités
 
-## Fonctionnalités principales
+- Inscription, connexion par token et gestion du profil.
+- Trois rôles : `admin`, `chef` et `membre` (rôle par défaut à l'inscription).
+- Administration des utilisateurs (réservée aux admins) : liste, changement de rôle, suppression.
+- Projets avec dates de début et de fin, membres et colonnes Kanban (À faire, En cours, Terminé créées par défaut).
+- Tâches avec priorité, date limite, assignation et déplacement entre colonnes.
+- Commentaires sur les tâches.
+- Notifications : ajout à un projet, nouvelle tâche, assignation, changement de statut, nouveau commentaire.
+- Tableau de bord (statistiques personnelles, et globales pour l'admin).
 
-- Création de nouvelles tâches.
-- Consultation de la liste des tâches.
-- Modification des informations d'une tâche.
-- Suppression des tâches.
-- Suivi de l'état d'avancement des tâches.
-- Organisation des activités depuis une interface web.
+## Technologies
 
-## Technologies utilisées
+- Laravel 13 (PHP) et API REST
+- Laravel Sanctum pour l'authentification par token
+- SQLite en développement local, MySQL en production
 
-Les technologies utilisées sont celles définies dans le projet :
+## Structure du dépôt
 
-- Frontend : à compléter selon le projet.
-- Backend : à compléter selon le projet.
-- Base de données : à compléter selon le projet.
-
-## Architecture du projet
-
-Le projet est organisé en deux parties principales :
-
-- **Frontend** : responsable de l'interface utilisateur et de l'interaction avec l'application.
-- **Backend** : responsable du traitement des requêtes, de la logique métier et de la gestion des données.
+| Dossier | Contenu |
+| --- | --- |
+| `backend/` | L'API Laravel (code, migrations, seeders, tests de l'API) |
+| `database/` | Dossier réservé à la base de données |
+| `frontend/` | Dossier réservé à l'interface (à construire) |
 
 ## Prérequis
 
-Avant de commencer, assurez-vous de disposer des éléments suivants :
-
+- PHP 8.3 ou plus, avec l'extension `pdo_sqlite` en local (et `pdo_mysql` en production)
+- Composer 2
 - Git
-- Les outils et environnements nécessaires au frontend.
-- Les outils et environnements nécessaires au backend.
 
-## Installation
-
-### 1. Cloner le dépôt
+## Installation en local
 
 ```bash
 git clone https://github.com/houdasnd23-dev/Application-Web-To-Do-List.git
+cd Application-Web-To-Do-List/backend
+git checkout develop
+composer install
+cp .env.example .env
+php artisan key:generate
+touch database/database.sqlite
 ```
 
-### 2. Accéder au projet
+Sous Windows PowerShell, remplace `cp .env.example .env` par `copy .env.example .env` et `touch database/database.sqlite` par `New-Item database\database.sqlite -ItemType File`.
+
+Ouvre ensuite le fichier `.env` et vérifie ces lignes :
+
+```
+DB_CONNECTION=sqlite
+ADMIN_EMAIL=admin@taskly.local
+ADMIN_PASSWORD=choisis-un-mot-de-passe
+```
+
+Puis construis la base et lance le serveur :
 
 ```bash
-cd Application-Web-To-Do-List
+php artisan migrate --seed
+php artisan serve
 ```
 
-### 3. Installer les dépendances
+L'API répond sur `http://127.0.0.1:8000/api`. Le fichier `.env` contient des secrets : ne l'envoie jamais sur GitHub.
 
-Consultez les fichiers de configuration du frontend et du backend pour installer les dépendances nécessaires.
+### Comptes de test
 
-### 4. Configuration
+En local uniquement (environnement `local`), le seeder crée trois comptes avec le mot de passe `password` :
 
-Configurez les variables d'environnement nécessaires au fonctionnement de l'application.
+| Rôle | E-mail |
+| --- | --- |
+| admin | `dev-admin@taskly.local` |
+| chef | `dev-chef@taskly.local` |
+| membre | `dev-membre@taskly.local` |
 
-Si le projet utilise un fichier `.env`, créez-le à partir du fichier d'exemple fourni, s'il existe.
+Le premier administrateur est celui défini par `ADMIN_EMAIL` et `ADMIN_PASSWORD`. En production, les comptes de test ne sont pas créés.
 
-### 5. Lancement
+## Documentation de l'API
 
-Démarrez séparément le frontend et le backend en utilisant les commandes définies dans leurs fichiers de configuration respectifs.
+Toutes les routes, leurs champs et leurs réponses sont décrits dans [docs/API.md](docs/API.md).
 
-## Structure générale
+## Tests
 
-```text
-Application-Web-To-Do-List/
-│
-├── frontend/       # Interface utilisateur
-├── backend/        # Logique applicative et API
-├── README.md       # Documentation du projet
-└── .gitignore      # Fichiers exclus du suivi Git
+Les scripts de test de l'API sont dans `backend/tests/api`. Le serveur doit tourner (`php artisan serve`) et la base doit être fraîche (`php artisan migrate:fresh --seed`, **en local uniquement**).
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\tests\api\test_api.ps1
+powershell -ExecutionPolicy Bypass -File .\tests\api\test_devb_recette.ps1
 ```
 
-La structure ci-dessus est indicative et doit être adaptée à l'organisation réelle du dépôt.
+- `test_api.ps1` : 46 contrôles (authentification, administration, projets, tâches, notifications, droits par rôle).
+- `test_devb_recette.ps1` : 11 contrôles sur les dates de projet, la priorité, les notifications et la cohérence tâche-colonne.
 
-## Sécurité et bonnes pratiques
+Chaque ligne affiche `OK` ou `ECHEC`, et le script se termine par un bilan. La connexion est limitée à 5 tentatives par minute : en cas d'erreur 429, attends une minute.
 
-- Ne jamais publier les identifiants ou secrets dans le dépôt.
-- Utiliser des variables d'environnement pour les configurations sensibles.
-- Maintenir les dépendances à jour.
-- Vérifier et valider les données reçues par le backend.
-- Exclure les fichiers temporaires et les dépendances locales avec `.gitignore`.
+## Règles de travail en équipe
 
-## Contribution
+- La base de données se définit **uniquement par les migrations**. On ne modifie jamais une migration déjà poussée : un changement de structure passe par une nouvelle migration.
+- `routes/api.php` est découpé en deux zones : chacun ne modifie que la sienne.
+- Une branche par livraison (`feature/devA-...`, `feature/devB-...`), fusionnée dans `develop` par Pull Request. `develop` est le point d'échange ; `main` reçoit les versions validées.
+- Avant de fusionner, relire les fichiers modifiés et vérifier qu'aucun fichier de l'autre développeur n'est touché.
+- Ne jamais commiter `.env` ni `database.sqlite`.
 
-Les contributions et propositions d'amélioration sont les bienvenues.
+## Déploiement
 
-Pour contribuer :
+La procédure complète (prérequis, base MySQL, variables du `.env`, vérifications, mise à jour) est dans la fiche de déploiement. En résumé, sur un serveur vide :
 
-1. Forker le dépôt.
-2. Créer une branche dédiée.
-3. Effectuer les modifications.
-4. Tester les changements.
-5. Soumettre une Pull Request.
+```bash
+composer install --no-dev --optimize-autoloader
+cp .env.example .env
+# renseigner le .env (APP_ENV=production, APP_DEBUG=false, base MySQL, ADMIN_EMAIL, ADMIN_PASSWORD)
+php artisan key:generate
+php artisan migrate --seed --force
+```
 
+N'utilise **jamais** `migrate:fresh`, `migrate:refresh` ni `db:wipe` en production : ces commandes effacent toutes les données.
