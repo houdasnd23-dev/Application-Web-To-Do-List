@@ -1,63 +1,105 @@
 /* =====================================================================
-   profile.js — Page 07 : Gérer son profil (profile.html)
-   ---------------------------------------------------------------------
-   Deux formulaires indépendants :
-     1. #infoForm : nom, e-mail, téléphone  (sauvegardés en localStorage)
-     2. #pwdForm  : changement de mot de passe (validation seulement)
-   Dépend de : utils.js (lsGet, lsSet, flash).
+   profile.js — Page 07 : Gérer son profil connectée à l'API Laravel
    ===================================================================== */
+(async function () {
+  if (!Auth.requireAuth()) return;
 
-const PROFILE_KEY = 'taskly.profile.v1';   // clé localStorage du profil (données non sensibles)
-const infoForm = document.getElementById('infoForm');
-const pwdForm  = document.getElementById('pwdForm');
-const pName = document.getElementById('pName');
-const pMail = document.getElementById('pMail');
-const pTel  = document.getElementById('pTel');
-const stamp = document.getElementById('profStamp'); // « Dernière mise à jour du profil : … »
+  const infoForm = document.getElementById('infoForm');
+  const pwdForm  = document.getElementById('pwdForm');
+  const pName = document.getElementById('pName');
+  const pMail = document.getElementById('pMail');
+  const pTel  = document.getElementById('pTel');
+  const stamp = document.getElementById('profStamp');
 
-/* ---------- 1) Informations personnelles ---------- */
+  const oldPwd  = document.getElementById('oldPwd');
+  const newPwd  = document.getElementById('newPwd');
+  const newPwd2 = document.getElementById('newPwd2');
 
-// Valeurs par défaut = maquette Figma ; remplacées par celles déjà enregistrées s'il y en a.
-const prof = lsGet(PROFILE_KEY, { name: 'Amine Benali', mail: 'amine@exemple.fr', tel: '+212 6 12 34 56 78', at: '' });
-pName.value = prof.name; pMail.value = prof.mail; pTel.value = prof.tel;
-if (prof.at) stamp.textContent = prof.at;
+  function fillProfile(u) {
+    if (!u) return;
+    pName.value = u.name || '';
+    pMail.value = u.email || '';
+    pTel.value  = u.phone || '';
+    if (u.updated_at) {
+      stamp.textContent = TasklyFmt.relTime(u.updated_at);
+    }
+  }
 
-infoForm.addEventListener('submit', e => {
-  e.preventDefault();
-  infoForm.classList.add('was-validated');
-  if (!infoForm.checkValidity()) return;
+  // Chargement initial depuis GET /api/profile
+  fillProfile(Auth.getUser());
+  try {
+    const fresh = await Auth.refreshUser();
+    fillProfile(fresh);
+    window.TasklyLayout?.setUserDisplay(fresh);
+  } catch (err) {
+    flash(err.message || 'Impossible de charger le profil.');
+  }
 
-  const at = 'aujourd’hui à ' + new Date().toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-  lsSet(PROFILE_KEY, { name: pName.value.trim(), mail: pMail.value.trim(), tel: pTel.value.trim(), at });
-  stamp.textContent = at;
-  // TODO backend : fetch('/api/profile', { method: 'PUT', body: JSON.stringify({ name, mail, tel }) })
-  flash('Profil enregistré.');
-});
+  /* ---------- 1) Informations personnelles → PUT /api/profile ---------- */
+  infoForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    clearFormError(infoForm);
+    infoForm.classList.add('was-validated');
+    if (!infoForm.checkValidity()) return;
 
-/* ---------- 2) Changement de mot de passe ---------- */
-const oldPwd  = document.getElementById('oldPwd');
-const newPwd  = document.getElementById('newPwd');
-const newPwd2 = document.getElementById('newPwd2');
+    const btn = infoForm.querySelector('button[type="submit"], button.btn-tk');
+    btn.disabled = true;
+    try {
+      const updated = await apiFetch('/profile', {
+        method: 'PUT',
+        body: {
+          name: pName.value.trim(),
+          email: pMail.value.trim(),
+          phone: pTel.value.trim() || null
+        }
+      });
+      Auth.setUser(updated);
+      window.TasklyLayout?.setUserDisplay(updated);
+      fillProfile(updated);
+      flash('Profil enregistré.');
+    } catch (err) {
+      showFormError(infoForm, err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
-/** Règles : confirmation identique au nouveau mot de passe, et nouveau ≠ ancien. */
-function checkPwd() {
-  newPwd2.setCustomValidity(newPwd2.value === newPwd.value ? '' : 'diff');
-  newPwd.setCustomValidity(newPwd.value && newPwd.value === oldPwd.value ? 'same' : '');
-  // Le message d'erreur du champ dépend de la règle qui échoue (longueur ou identique à l'ancien)
-  document.getElementById('newPwdMsg').textContent =
-    newPwd.validity.customError ? 'Le nouveau mot de passe doit être différent de l’ancien.' : 'Au moins 8 caractères.';
-}
-[oldPwd, newPwd, newPwd2].forEach(el => el.addEventListener('input', checkPwd));
+  /* ---------- 2) Changement de mot de passe → PUT /api/profile ---------- */
+  function checkPwd() {
+    newPwd2.setCustomValidity(newPwd2.value === newPwd.value ? '' : 'diff');
+    newPwd.setCustomValidity(newPwd.value && newPwd.value === oldPwd.value ? 'same' : '');
+    document.getElementById('newPwdMsg').textContent =
+      newPwd.validity.customError ? 'Le nouveau mot de passe doit être différent de l’ancien.' : 'Au moins 8 caractères.';
+  }
+  [oldPwd, newPwd, newPwd2].forEach(el => el.addEventListener('input', checkPwd));
 
-pwdForm.addEventListener('submit', e => {
-  e.preventDefault();
-  checkPwd();
-  pwdForm.classList.add('was-validated');
-  if (!pwdForm.checkValidity()) return;
+  pwdForm.addEventListener('submit', async e => {
+    e.preventDefault();
+    clearFormError(pwdForm);
+    document.getElementById('pwdOk').classList.add('d-none');
+    checkPwd();
+    pwdForm.classList.add('was-validated');
+    if (!pwdForm.checkValidity()) return;
 
-  // TODO backend : fetch('/api/password', { method: 'POST', body: JSON.stringify({ oldPassword, newPassword }) })
-  // Le serveur vérifie l'ancien mot de passe. Aucun mot de passe n'est conservé côté navigateur.
-  pwdForm.reset();
-  pwdForm.classList.remove('was-validated');
-  document.getElementById('pwdOk').classList.remove('d-none'); // message « session toujours active »
-});
+    const btn = pwdForm.querySelector('button[type="submit"], button.btn-tk');
+    btn.disabled = true;
+    try {
+      await apiFetch('/profile', {
+        method: 'PUT',
+        body: {
+          current_password: oldPwd.value,
+          password: newPwd.value,
+          password_confirmation: newPwd2.value
+        }
+      });
+      pwdForm.reset();
+      pwdForm.classList.remove('was-validated');
+      document.getElementById('pwdOk').classList.remove('d-none');
+      flash('Mot de passe mis à jour.');
+    } catch (err) {
+      showFormError(pwdForm, err.message);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+})();

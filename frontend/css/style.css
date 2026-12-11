@@ -93,6 +93,7 @@ a{text-decoration:none}
 .top-search+.top-actions{margin-left:1rem}
 .bell{position:relative;color:var(--tk-ink);font-size:1.15rem}
 .bell::after{content:"";position:absolute;top:0;right:-2px;width:6px;height:6px;border-radius:50%;background:#d47960}
+.bell.no-unread::after{display:none}
 .top-user{font-size:.75rem;font-weight:500;border-left:1px solid var(--tk-line);padding-left:1.3rem}
 .page{padding:28px 24px 24px;flex:1}
 .page-title{font-size:1.9rem;line-height:1.2;margin:.2rem 0 .5rem}

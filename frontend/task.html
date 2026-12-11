@@ -11,10 +11,13 @@
 </head>
 <body data-page="board" data-crumbs="Projets|devWeb|WEB-04" data-user="Amine B.|Chef de projet|Amine Benali">
 <main>
-  <a href="board.html" class="small fw-medium d-inline-block mb-4">←&nbsp; Retour au tableau</a>
-  <div class="d-flex justify-content-between align-items-end gap-3 mb-4">
-    <div><div class="eyebrow muted" id="tId">WEB-04</div><h1 class="page-title mb-0" id="tTitle">Réaliser les maquettes</h1></div>
-    <button class="btn btn-tk px-4 py-2" id="editBtn">Modifier la tâche</button>
+  <a href="board.html" id="backBoardLink" class="small fw-medium d-inline-block mb-4">←&nbsp; Retour au tableau</a>
+  <div class="d-flex justify-content-between align-items-end gap-3 mb-4 flex-wrap">
+    <div><div class="eyebrow muted" id="tId">TÂCHE</div><h1 class="page-title mb-0" id="tTitle">Chargement…</h1></div>
+    <div class="d-flex gap-2">
+      <button class="btn btn-outline-danger px-3 py-2 d-none" id="deleteTaskBtn" type="button"><i class="bi bi-trash"></i>&nbsp; Supprimer</button>
+      <button class="btn btn-tk px-4 py-2 d-none" id="editBtn" type="button">Modifier la tâche</button>
+    </div>
   </div>
 
   <div class="row g-3">
@@ -22,23 +25,25 @@
     <div class="col-lg-8">
       <div class="tk-card" style="padding:24px">
         <h3 class="fs-5 mb-3">Description</h3>
-        <p class="text-muted-tk small" style="line-height:1.85">Concevoir les interfaces de l’application To Do List : une vue d’ensemble, un tableau Kanban et une fiche tâche détaillée. L’objectif : rendre la collaboration simple et les priorités visibles.</p>
+        <p class="text-muted-tk small" id="tDesc" style="line-height:1.85">Chargement…</p>
         <hr style="border-color:var(--tk-line);opacity:1" class="my-4">
 
-        <div class="d-flex justify-content-between align-items-center mb-3"><h4 class="fs-6 mb-0">Critères de validation</h4><span class="small fw-medium" style="color:var(--tk-green);font-size:.7rem!important" id="critCount">2 sur 3</span></div>
-        <label class="check-row"><input type="checkbox" checked><span class="check-box"><i class="bi bi-check-lg"></i></span><span class="check-text">Préparer la structure des écrans</span></label>
-        <label class="check-row"><input type="checkbox" checked><span class="check-box"><i class="bi bi-check-lg"></i></span><span class="check-text">Définir les couleurs et la typographie</span></label>
-        <label class="check-row"><input type="checkbox"><span class="check-box"><i class="bi bi-check-lg"></i></span><span class="check-text">Faire valider les maquettes par l’équipe</span></label>
-        <hr style="border-color:var(--tk-line);opacity:1" class="my-4">
-
-        <h4 class="fs-6 mb-4">Commentaires <span class="text-muted-tk ms-2 fw-normal" style="font-size:.7rem" id="cCount">2</span></h4>
-        <div id="comments">
-          <div class="comment mb-4"><div class="d-flex justify-content-between"><span class="who">Amine Benali</span><span class="when">Aujourd’hui, 09:15</span></div><p>Gardons une navigation commune à tous les écrans.<br>Les trois rôles doivent rester faciles à identifier.</p></div>
-          <div class="comment mb-4"><div class="d-flex justify-content-between"><span class="who">Sara Mansouri</span><span class="when">Aujourd’hui, 10:42</span></div><p>La palette et le tableau sont prêts. Je termine la fiche détaillée avant la validation de l’équipe.</p></div>
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h4 class="fs-6 mb-0">Critères de validation</h4>
+          <span class="small fw-medium" style="color:var(--tk-green);font-size:.7rem!important" id="critCount">0 sur 0</span>
         </div>
+        <div id="criteriaList"></div>
+        <form id="criteriaForm" class="d-flex gap-2 mt-2">
+          <input type="text" class="form-control form-control-sm" id="criteriaInput" placeholder="Ajouter un critère local…" maxlength="120">
+          <button class="btn btn-tk-light btn-sm px-3" type="submit">Ajouter</button>
+        </form>
+        <hr style="border-color:var(--tk-line);opacity:1" class="my-4">
+
+        <h4 class="fs-6 mb-4">Commentaires <span class="text-muted-tk ms-2 fw-normal" style="font-size:.7rem" id="cCount">0</span></h4>
+        <div id="comments"></div>
         <form id="commentForm">
-          <textarea class="form-control comment-box" rows="2" id="commentText" placeholder="Écrire un commentaire…" required></textarea>
-          <div class="d-flex justify-content-between align-items-center mt-3"><span class="text-muted-tk" style="font-size:.65rem">@ pour mentionner un membre</span><button class="btn btn-tk btn-sm px-4" style="font-size:.7rem">Publier &nbsp;→</button></div>
+          <textarea class="form-control comment-box" rows="2" id="commentText" placeholder="Écrire un commentaire…" required maxlength="2000"></textarea>
+          <div class="d-flex justify-content-between align-items-center mt-3"><span class="text-muted-tk" style="font-size:.65rem">Les membres concernés sont notifiés</span><button class="btn btn-tk btn-sm px-4" style="font-size:.7rem" type="submit">Publier &nbsp;→</button></div>
         </form>
       </div>
     </div>
@@ -47,22 +52,19 @@
     <div class="col-lg-4">
       <div class="tk-card tilt-3d mb-3" data-tilt-max="4" style="padding:24px;height:auto">
         <h3 class="fs-6 mb-4">Détails de la tâche</h3>
-        <div class="prop"><span>Statut</span><select class="form-select st-doing" id="selStatus"></select></div>
-        <div class="prop"><span>Priorité</span><select class="form-select prio-Haute" id="selPrio"><option value="Haute">↑  Haute</option><option value="Moyenne">Moyenne</option><option value="Basse">Basse</option></select></div>
+        <div class="prop"><span>Statut</span><select class="form-select st-todo" id="selStatus"></select></div>
+        <div class="prop"><span>Priorité</span><select class="form-select prio-Moyenne" id="selPrio"><option value="Haute">↑  Haute</option><option value="Moyenne">Moyenne</option><option value="Basse">Basse</option></select></div>
         <hr style="border-color:var(--tk-line);opacity:1" class="my-4">
-        <div class="prop"><span>Responsable</span><strong id="pWho">Sara Mansouri</strong></div>
-        <div class="prop"><span>Échéance</span><strong id="pDue">27 novembre 2026</strong></div>
-        <div class="prop"><span>Projet</span><strong>devWeb</strong></div>
-        <div class="prop"><span>Créée par</span><strong>Amine Benali</strong></div>
+        <div class="prop"><span>Responsable</span><span id="pWhoWrap" class="flex-grow-1"><strong id="pWho">—</strong></span></div>
+        <div class="prop"><span>Échéance</span><strong id="pDue">—</strong></div>
+        <div class="prop"><span>Projet</span><strong id="pProject">—</strong></div>
+        <div class="prop"><span>Créée par</span><strong id="pCreator">—</strong></div>
         <hr style="border-color:var(--tk-line);opacity:1" class="my-4">
-        <div class="text-muted-tk" style="font-size:.65rem">Créée le 23 nov. · Modifiée aujourd’hui</div>
+        <div class="text-muted-tk" id="tDates" style="font-size:.65rem">—</div>
       </div>
       <div class="tk-card alt activity tilt-3d" data-tilt-max="4" style="padding:24px;height:auto">
         <h3 class="fs-6 mb-4">L’activité, en toute clarté</h3>
-        <div id="activity">
-          <small>Aujourd’hui, 10:42</small><p>Sara a ajouté un commentaire.</p>
-          <small>Hier, 14:30</small><p>Amine a déplacé la tâche vers En cours.</p>
-        </div>
+        <div id="activity"></div>
         <small style="color:var(--tk-green);font-size:.65rem">Les membres concernés sont notifiés.</small>
       </div>
     </div>
@@ -70,8 +72,26 @@
   <p class="page-foot">Les modifications de statut et d’assignation sont partagées avec l’équipe.</p>
 </main>
 
+<!-- Modale : modifier la tâche -->
+<div class="modal fade" id="editTaskModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0" style="border-radius:12px">
+  <form id="editTaskForm" class="needs-validation" novalidate>
+    <div class="modal-header border-0"><h5 class="modal-title">Modifier la tâche</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label" for="eTitle">Titre</label><input class="form-control" id="eTitle" required maxlength="255"><div class="invalid-feedback">Donnez un titre.</div></div>
+      <div class="mb-3"><label class="form-label" for="eDesc">Description</label><textarea class="form-control" id="eDesc" rows="3"></textarea></div>
+      <div class="row g-3">
+        <div class="col-6"><label class="form-label" for="ePrio">Priorité</label><select class="form-select" id="ePrio"><option>Haute</option><option>Moyenne</option><option>Basse</option></select></div>
+        <div class="col-6"><label class="form-label" for="eDue">Échéance</label><input type="date" class="form-control" id="eDue"></div>
+      </div>
+    </div>
+    <div class="modal-footer border-0"><button type="button" class="btn btn-tk-light" data-bs-dismiss="modal">Annuler</button><button class="btn btn-tk" type="submit">Enregistrer</button></div>
+  </form>
+</div></div></div>
+
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 <script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
 <script src="js/layout.js"></script>
 <script src="js/three-hero.js"></script>
 <script src="js/task.js"></script>
