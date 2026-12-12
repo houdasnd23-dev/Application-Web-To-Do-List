@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<!--
+  PAGE 10 — Créer un projet
+  Formulaire de création (nom, description, dates, équipe, colonnes) avec aperçu en direct. Réservé au Chef de projet.
+  Script associé : js/project-new.js  (+ js/data.js, js/utils.js, js/layout.js)
+  La barre latérale et la barre du haut sont injectées par layout.js à partir des attributs data-* du <body> :
+    data-page   -> lien actif du menu
+    data-crumbs -> fil d'Ariane (séparé par « | »)
+    data-user   -> « nom court|rôle|nom complet » de l'utilisateur connecté
+-->
+<head>
+<title>Créer un projet – Taskly</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body data-page="board" data-crumbs="Projets|Nouveau projet" data-user="Amine B.|Chef de projet|Amine Benali">
+<main>
+  <div class="eyebrow muted">ESPACE DE TRAVAIL</div>
+  <h1 class="page-title">Créer un projet</h1>
+  <p class="page-sub mb-4">Définissez le cadre de travail avant d’inviter votre équipe.</p>
+  <div class="row g-3">
+    <div class="col-lg-8"><form class="tk-card needs-validation" id="projForm" novalidate style="padding:24px">
+      <h3 class="fs-5 mb-3">Informations du projet</h3>
+      <div class="mb-3"><label class="form-label" for="prName">Nom du projet</label><input class="form-control" id="prName" placeholder="Ex. Refonte du site web" required minlength="3" maxlength="60"><div class="invalid-feedback">Le nom du projet est obligatoire (3 caractères min.).</div></div>
+      <div class="mb-3"><label class="form-label" for="prDesc">Description</label><textarea class="form-control" id="prDesc" rows="2" placeholder="Quel est l’objectif de ce projet ?" maxlength="300"></textarea></div>
+      <div class="row g-3 mb-4">
+        <div class="col-sm-6"><label class="form-label" for="prStart">Date de début</label><input type="date" class="form-control" id="prStart" required><div class="invalid-feedback">Choisissez une date de début.</div></div>
+        <div class="col-sm-6"><label class="form-label" for="prEnd">Date de fin</label><input type="date" class="form-control" id="prEnd" required><div class="invalid-feedback" id="prEndMsg">Choisissez une date de fin.</div></div>
+      </div>
+      <!-- Section équipe : le champ propose les membres connus (datalist) ou accepte une adresse e-mail -->
+      <h3 class="fs-5 mb-3">Équipe du projet</h3>
+      <label class="form-label" for="prMember">Ajouter des membres</label>
+      <div class="d-flex gap-2 mb-2"><input class="form-control" id="prMember" list="memberList" placeholder="Saisir l’adresse e-mail d’un membre"><button type="button" class="btn btn-tk-light" id="addMember">Ajouter</button></div>
+      <datalist id="memberList"></datalist>
+      <div class="invalid-feedback d-block text-danger small" id="memberErr"></div>
+      <div class="d-flex flex-wrap gap-2 p-2 rounded-2 mb-4" id="chips" style="background:var(--tk-col);min-height:42px"></div>
+      <!-- Colonnes du futur tableau : cliquer sur une pastille l'active / la désactive (min. 2) -->
+      <h3 class="fs-5 mb-3">Structure initiale du tableau</h3>
+      <div class="d-flex flex-wrap gap-2 p-2 rounded-2 mb-4" id="colChips" style="background:var(--tk-col)"></div>
+      <div class="d-flex justify-content-end gap-2"><a href="dashboard.html" class="btn btn-tk-light px-4">Annuler</a><button class="btn btn-tk px-4">Créer le projet</button></div>
+    </form></div>
+    <!-- Aperçu en direct (titre + 2 premières colonnes) mis à jour par project-new.js -->
+    <div class="col-lg-4"><div class="tk-card alt" style="padding:24px;height:auto">
+      <div class="eyebrow" style="font-size:.58rem">APERÇU</div>
+      <h3 class="fs-4 my-2" id="pvTitle">Votre projet,<br>votre espace.</h3>
+      <p class="text-muted-tk small mb-3">Un tableau prêt à accueillir vos premières tâches.</p>
+      <div class="row g-2" id="pvCols"></div>
+      <p class="text-muted-tk mt-3 mb-0" style="font-size:.65rem">Vous pourrez modifier les colonnes et les membres après la création.</p>
+    </div></div>
+  </div>
+  <p class="page-foot">La création d’un projet est réservée au Chef de projet.</p>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/project-new.js"></script>
+</body>
+</html>

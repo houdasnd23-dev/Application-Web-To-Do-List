@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="fr">
+<!--
+  PAGE 06 — Inscription
+  Même mise en page que login.html (colonne verte à gauche + formulaire à droite, classes .auth* de style.css).
+  Script associé : js/register.js (+ js/utils.js). Pas de barre latérale ici : page publique.
+-->
+<head>
+<title>Inscription – Taskly</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body>
+<div class="row g-0 auth">
+  <section class="col-lg-6 auth-left d-none d-lg-flex">
+    <a href="index.html" class="text-white text-decoration-none" style="font-size:2.4rem;font-weight:600">Taskly</a>
+    <div class="badge-tag align-self-start mt-2">GESTION DE PROJET COLLABORATIVE</div>
+    <div class="mt-auto mb-auto pt-5">
+      <h1>Le travail d’équipe<br>commence ici.</h1>
+      <p class="fs-5 mt-4" style="color:var(--tk-side-text);line-height:1.7">Créez votre espace, rassemblez votre équipe<br>et faites avancer vos projets.</p>
+    </div>
+    <div class="auth-preview tilt-3d mb-4" data-tilt-max="5"><div class="fw-semibold fs-6">Un espace pour construire ensemble.</div><small style="color:var(--tk-side-text)">Projets · Tâches · Commentaires · Notifications</small></div>
+    <div style="color:var(--tk-side-text);font-size:.65rem">© 2026 Taskly</div>
+  </section>
+
+  <section class="col-lg-6 auth-right">
+    <div class="text-end small"><span class="text-muted-tk">Déjà un compte ?</span> &nbsp; <a href="login.html" class="fw-semibold">Se connecter ↗</a></div>
+    <!-- novalidate : on désactive les bulles du navigateur ; Bootstrap affiche les erreurs (.invalid-feedback) après le 1er envoi -->
+    <form class="auth-form needs-validation" id="registerForm" novalidate>
+      <div class="eyebrow" style="font-size:.62rem">BIENVENUE SUR TASKLY</div>
+      <h2 style="font-size:2rem">Créez votre compte.</h2>
+      <p class="text-muted-tk mb-4">Quelques informations pour rejoindre votre espace de travail.</p>
+
+      <div class="mb-3"><label class="form-label" for="rName">Nom complet</label>
+        <input class="form-control" id="rName" placeholder="Ex. Amine Benali" required minlength="3" autocomplete="name"><div class="invalid-feedback">Saisissez votre nom complet.</div></div>
+      <div class="mb-3"><label class="form-label" for="rMail">Adresse e-mail</label>
+        <input type="email" class="form-control" id="rMail" placeholder="vous@exemple.fr" required autocomplete="email"><div class="invalid-feedback">Saisissez une adresse e-mail valide.</div></div>
+      <div class="mb-3"><label class="form-label" for="rTel">Téléphone (facultatif)</label>
+        <input type="tel" class="form-control" id="rTel" placeholder="+212 6 00 00 00 00" pattern="^\+?[0-9 ]{8,16}$" autocomplete="tel"><div class="invalid-feedback">Numéro invalide (ex. +212 6 00 00 00 00).</div></div>
+      <div class="mb-3"><label class="form-label" for="rPwd">Mot de passe</label>
+        <div class="pwd-wrap"><input type="password" class="form-control" id="rPwd" placeholder="8 caractères minimum" required minlength="8" autocomplete="new-password">
+        <button type="button" id="togglePwd" aria-label="Afficher le mot de passe"><i class="bi bi-eye"></i></button></div>
+        <div class="invalid-feedback">Au moins 8 caractères.</div></div>
+      <div class="mb-3"><label class="form-label" for="rPwd2">Confirmer le mot de passe</label>
+        <input type="password" class="form-control" id="rPwd2" placeholder="Saisissez à nouveau le mot de passe" required autocomplete="new-password"><div class="invalid-feedback" id="rPwd2Msg">Les mots de passe ne correspondent pas.</div></div>
+      <div class="form-check mb-4"><input class="form-check-input" type="checkbox" id="rTerms" required>
+        <label class="form-check-label small text-muted-tk" for="rTerms">J’accepte les conditions d’utilisation et la politique de confidentialité.</label>
+        <div class="invalid-feedback">Vous devez accepter les conditions.</div></div>
+      <button type="submit" class="btn btn-tk w-100">Créer mon compte</button>
+      <p class="mt-3 mb-0 text-muted-tk" style="font-size:.7rem">Votre compte est créé avec le rôle Membre. Les accès sont gérés par l’administrateur.</p>
+    </form>
+    <div class="d-flex justify-content-between border-top pt-4 text-muted-tk" style="font-size:.65rem;max-width:468px;width:100%;margin:0 auto;border-color:#d8e0d3!important">
+      <span><a href="#" class="text-reset">Confidentialité</a> &nbsp;&nbsp; <a href="#" class="text-reset">Conditions d’utilisation</a></span></div>
+  </section>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/three-hero.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/register.js"></script>
+</body>
+</html>

@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<title>Vue d’ensemble – Taskly</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body data-page="dashboard" data-crumbs="Vue d’ensemble" data-user="Amine B.|Chef de projet|Amine Benali">
+<main>
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-start gap-3 mb-4">
+    <div>
+      <div class="eyebrow muted" id="today"></div>
+      <h1 class="page-title" id="greetTitle">Bonjour, gardons le cap.</h1>
+      <p class="page-sub mb-0">Une vue claire sur vos projets et les prochaines étapes de l’équipe.</p>
+    </div>
+    <a href="#" id="newProjBtn" class="btn btn-tk px-4 py-2 align-self-md-start d-none" data-bs-toggle="modal" data-bs-target="#projectModal">+&nbsp; Nouveau projet</a>
+  </div>
+
+  <!-- Indicateurs -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><a href="board.html" class="stat tilt-3d" data-tilt-max="6"><span class="arrow">↗</span><div class="label">Projets actifs</div><div class="value" id="kProjects">—</div><div class="hint" id="kProjectsSub">Chargement…</div></a></div>
+    <div class="col-6 col-xl-3"><a href="board.html" class="stat lime tilt-3d" data-tilt-max="6"><span class="arrow">↗</span><div class="label">Tâches terminées</div><div class="value" id="kDone">—</div><div class="hint" id="kPct">Chargement…</div></a></div>
+    <div class="col-6 col-xl-3"><a href="board.html" class="stat tilt-3d" data-tilt-max="6"><span class="arrow">↗</span><div class="label" id="kDoingLabel">En cours</div><div class="value" id="kDoing">—</div><div class="hint" id="kDoingSub">L’équipe avance</div></a></div>
+    <div class="col-6 col-xl-3"><a href="board.html" class="stat tilt-3d" data-tilt-max="6"><span class="arrow">↗</span><div class="label" id="kReviewLabel">À faire</div><div class="value" id="kReview">—</div><div class="hint warn" id="kReviewSub">En attente</div></a></div>
+  </div>
+
+  <div class="row g-3 mb-4">
+    <div class="col-lg-7">
+      <div class="tk-card tilt-3d" data-tilt-max="3" style="padding:24px">
+        <div class="d-flex justify-content-between align-items-start gap-2">
+          <div class="eyebrow muted" style="font-size:.62rem">VOTRE PROJET</div>
+          <div class="d-flex align-items-center gap-2">
+            <select id="dashProjSelect" class="form-select form-select-sm border-0 d-none" style="background:var(--tk-surface);font-size:.72rem;width:auto"></select>
+            <span class="pill st-active px-3 py-2" id="projBadge">En cours</span>
+          </div>
+        </div>
+        <h2 class="mt-2 mb-3" style="font-size:1.55rem" id="projName">Chargement…</h2>
+        <p class="page-sub" id="projDesc">—</p>
+        <p class="small mb-2 mt-4" id="projDates">—</p>
+        <p class="text-muted-tk mb-4" style="font-size:.7rem" id="projMeta">—</p>
+        <div class="d-flex justify-content-between align-items-end mb-2"><span class="text-muted-tk" style="font-size:.7rem">Progression globale</span><strong id="pPct">0 %</strong></div>
+        <div class="progress tk"><div class="progress-bar" id="pBar" style="width:0%"></div></div>
+      </div>
+    </div>
+    <div class="col-lg-5">
+      <div class="tk-card" style="padding:24px">
+        <h3 class="fs-5 mb-1">À l’horizon</h3><p class="text-muted-tk mb-4" style="font-size:.7rem">Les prochaines échéances</p>
+        <div id="horizonList"><p class="text-muted-tk small mb-0">Chargement…</p></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Travail à suivre -->
+  <div class="tk-card p-0 overflow-hidden">
+    <div class="d-flex justify-content-between align-items-center p-4"><h3 class="fs-5 mb-0">Le travail à suivre</h3><a href="board.html" class="small fw-medium">Voir le tableau &nbsp;→</a></div>
+    <div class="table-responsive">
+      <table class="table tk-table">
+        <thead><tr><th>Tâche</th><th>Responsable</th><th>Statut</th><th>Échéance</th></tr></thead>
+        <tbody id="followRows"></tbody>
+      </table>
+    </div>
+  </div>
+  <p class="page-foot">Un espace partagé. Des responsabilités claires. Un projet qui avance.</p>
+</main>
+
+<!-- Modale : nouveau projet (maquette) -->
+<div class="modal fade" id="projectModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0" style="border-radius:12px">
+  <form id="projectForm" class="needs-validation" novalidate><div class="modal-header border-0"><h5 class="modal-title">Nouveau projet</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+  <div class="modal-body">
+    <div class="mb-3"><label class="form-label" for="npName">Nom du projet</label><input class="form-control" id="npName" required maxlength="255" placeholder="ex. devWeb"><div class="invalid-feedback">Donnez un nom au projet.</div></div>
+    <div class="mb-3"><label class="form-label" for="npDesc">Description</label><textarea class="form-control" id="npDesc" rows="2" placeholder="Objectif du projet (optionnel)"></textarea></div>
+    <div class="row g-2">
+      <div class="col-6"><label class="form-label" for="npStart">Début</label><input type="date" class="form-control" id="npStart"></div>
+      <div class="col-6"><label class="form-label" for="npEnd">Fin</label><input type="date" class="form-control" id="npEnd"></div>
+    </div>
+  </div>
+  <div class="modal-footer border-0"><button type="button" class="btn btn-tk-light" data-bs-dismiss="modal">Annuler</button><button class="btn btn-tk" type="submit">Créer le projet</button></div></form>
+</div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/three-hero.js"></script>
+<script src="js/dashboard.js"></script>
+</body>
+</html>

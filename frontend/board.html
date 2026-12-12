@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<title>Tableau du projet devWeb – Taskly</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+<link href="css/style.css" rel="stylesheet">
+</head>
+<body data-page="board" data-crumbs="Projets|devWeb" data-user="Amine B.|Chef de projet|Amine Benali">
+<main>
+  <div class="d-flex justify-content-between align-items-start gap-3 flex-wrap">
+    <div>
+      <div class="eyebrow muted" id="boardEyebrow">PROJET</div>
+      <h1 class="page-title" id="boardHeading">Chaque tâche trouve sa place.</h1>
+      <div class="small" id="boardProjMeta"><span class="fw-semibold" style="color:var(--tk-green)" id="bProjName">Chargement…</span> <span class="text-muted-tk ms-2" id="bProjSub"></span></div>
+    </div>
+    <div class="d-flex align-items-center gap-2">
+      <select class="form-select form-select-sm d-none" id="boardProjSelect" style="width:auto;font-size:.75rem"></select>
+      <button class="btn btn-light bg-white btn-sm px-3 py-2 d-none" id="inviteBtn" data-bs-toggle="modal" data-bs-target="#inviteModal" style="font-size:.75rem">+&nbsp; Inviter un membre</button>
+    </div>
+  </div>
+
+  <nav class="tabs-tk" id="boardTabs">
+    <a class="active" href="#" data-view="board">Tableau</a>
+    <a href="#" data-view="list">Liste</a>
+    <a href="columns.html" id="manageColsLink" class="d-none">Colonnes</a>
+  </nav>
+
+  <div class="d-flex flex-wrap align-items-center gap-2 gap-md-3 mb-4">
+    <span class="text-muted-tk small" id="taskCount">0 tâche</span>
+    <select class="form-select filter-select" id="fPrio"><option value="">Toutes les priorités</option><option>Haute</option><option>Moyenne</option><option>Basse</option></select>
+    <select class="form-select filter-select" id="fWho"><option value="">Tous les membres</option></select>
+    <button class="btn btn-tk btn-sm ms-auto px-4 py-2 d-none" data-add="" id="newTaskBtn" style="font-size:.75rem">+&nbsp; Nouvelle tâche</button>
+  </div>
+
+  <div class="row g-3" id="board"></div>
+
+  <div class="d-flex justify-content-between page-foot flex-wrap gap-2"><span>Glissez une carte pour faire avancer le projet.</span><span>Dernière mise à jour : <span id="lastUpdate">aujourd’hui</span></span></div>
+</main>
+
+<!-- Modale : nouvelle tâche -->
+<div class="modal fade" id="taskModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0" style="border-radius:12px">
+  <form id="taskForm" class="needs-validation" novalidate>
+    <div class="modal-header border-0"><h5 class="modal-title">Nouvelle tâche</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-3"><label class="form-label" for="tTitle">Titre</label><input class="form-control" id="tTitle" required maxlength="255"><div class="invalid-feedback">Donnez un titre à la tâche.</div></div>
+      <div class="mb-3"><label class="form-label" for="tDesc">Description</label><textarea class="form-control" id="tDesc" rows="2" placeholder="Détails de la tâche (optionnel)"></textarea></div>
+      <div class="row g-3">
+        <div class="col-6"><label class="form-label" for="tPrio">Priorité</label><select class="form-select" id="tPrio"><option>Haute</option><option selected>Moyenne</option><option>Basse</option></select></div>
+        <div class="col-6"><label class="form-label" for="tCol">Colonne</label><select class="form-select" id="tCol"></select></div>
+        <div class="col-6"><label class="form-label" for="tWho">Responsable</label><select class="form-select" id="tWho"></select></div>
+        <div class="col-6"><label class="form-label" for="tDue">Échéance</label><input type="date" class="form-control" id="tDue"></div>
+      </div>
+    </div>
+    <div class="modal-footer border-0"><button type="button" class="btn btn-tk-light" data-bs-dismiss="modal">Annuler</button><button class="btn btn-tk">Créer la tâche</button></div>
+  </form>
+</div></div></div>
+
+<!-- Modale : inviter / gérer les membres -->
+<div class="modal fade" id="inviteModal" tabindex="-1"><div class="modal-dialog modal-dialog-centered"><div class="modal-content border-0" style="border-radius:12px">
+  <form id="inviteForm" class="needs-validation" novalidate>
+    <div class="modal-header border-0"><h5 class="modal-title">Membres du projet</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-3">
+        <label class="form-label" for="inviteEmail">Ajouter un membre par e-mail</label>
+        <div class="d-flex gap-2">
+          <input type="email" class="form-control" id="inviteEmail" required placeholder="prenom@taskly.local">
+          <button class="btn btn-tk px-3" type="submit">Ajouter</button>
+        </div>
+        <div class="invalid-feedback">Saisissez une adresse e-mail valide.</div>
+      </div>
+      <div class="small text-muted-tk mb-2">Membres actuels :</div>
+      <div id="projMembersList" class="d-flex flex-column gap-2" style="max-height:200px;overflow-y:auto"></div>
+    </div>
+    <div class="modal-footer border-0"><button type="button" class="btn btn-tk-light" data-bs-dismiss="modal">Fermer</button></div>
+  </form>
+</div></div></div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="js/data.js"></script>
+<script src="js/utils.js"></script>
+<script src="js/api.js"></script>
+<script src="js/layout.js"></script>
+<script src="js/board.js"></script>
+</body>
+</html>
