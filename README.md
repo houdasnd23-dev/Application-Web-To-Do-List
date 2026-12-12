@@ -9,33 +9,22 @@ Taskly permet à une équipe de créer des projets, d'organiser les tâches dans
 
 ## Sommaire
 
-1. [État du projet](#état-du-projet)
-2. [Fonctionnalités](#fonctionnalités)
-3. [Rôles et droits](#rôles-et-droits)
-4. [Architecture et technologies](#architecture-et-technologies)
-5. [Structure du dépôt](#structure-du-dépôt)
-6. [Base de données](#base-de-données)
-7. [API REST](#api-rest)
-8. [Sécurité](#sécurité)
-9. [Installation en local](#installation-en-local)
-10. [Frontend](#frontend)
-11. [Tests](#tests)
-12. [Déploiement](#déploiement)
-13. [Organisation du travail et règles Git](#organisation-du-travail-et-règles-git)
-14. [Limites connues et perspectives](#limites-connues-et-perspectives)
-15. [Équipe](#équipe)
+1. [Fonctionnalités](#fonctionnalités)
+2. [Rôles et droits](#rôles-et-droits)
+3. [Architecture et technologies](#architecture-et-technologies)
+4. [Structure du dépôt](#structure-du-dépôt)
+5. [Base de données](#base-de-données)
+6. [API REST](#api-rest)
+7. [Sécurité](#sécurité)
+8. [Installation en local](#installation-en-local)
+9. [Frontend](#frontend)
+10. [Tests](#tests)
+11. [Déploiement](#déploiement)
+12. [Organisation du travail et règles Git](#organisation-du-travail-et-règles-git)
+13. [Limites connues et perspectives](#limites-connues-et-perspectives)
+14. [Équipe](#équipe)
 
 ---
-
-## État du projet
-
-| Partie | État |
-| --- | --- |
-| Backend (API Laravel) | Livré : 33 routes, testé sur SQLite et MySQL |
-| Base de données | Livrée : reproductible par migrations et seeders |
-| Frontend (12 écrans) | **Prototype fonctionnel** sur données de démonstration (`localStorage`) |
-| Raccordement frontend / API | **À faire** : `js/api.js` est prêt mais n'est pas encore inclus dans les pages |
-| Déploiement | Fiche de déploiement et procédure validées sur une installation simulée |
 
 ## Fonctionnalités
 
@@ -43,7 +32,7 @@ Taskly permet à une équipe de créer des projets, d'organiser les tâches dans
 - Trois rôles : `admin`, `chef` et `membre` (rôle par défaut à l'inscription).
 - Administration des utilisateurs (admin uniquement) : liste, changement de rôle, suppression.
 - Projets avec dates de début et de fin, membres et colonnes Kanban (À faire, En cours, Terminé créées par défaut).
-- Tâches avec priorité, date limite, assignation et déplacement entre colonnes.
+- Tâches avec priorité, date limite, assignation et déplacement entre colonnes (glisser-déposer).
 - Commentaires sur les tâches.
 - Notifications : ajout à un projet, nouvelle tâche, assignation, changement de statut, nouveau commentaire (jamais envoyées à l'auteur de l'action).
 - Tableau de bord : statistiques personnelles, et statistiques globales pour l'administrateur.
@@ -198,11 +187,11 @@ Le premier administrateur est celui défini par `ADMIN_EMAIL` et `ADMIN_PASSWORD
 
 Le dossier `frontend/` contient **12 écrans** réalisés à partir des maquettes Figma : accueil (scène 3D), connexion, inscription, tableau de bord, tableau Kanban (glisser-déposer, filtres), détail d'une tâche, administration des membres, gestion des colonnes, création de projet, administration des projets, profil et notifications.
 
-- Pages statiques, sans framework ni outil de build ; ouvrez `frontend/index.html` ou servez le dossier avec n'importe quel serveur statique.
+- Pages statiques, sans framework ni outil de build : servez le dossier avec n'importe quel serveur statique, l'API Laravel étant lancée en parallèle.
+- Le client `js/api.js` centralise la communication avec l'API : `Auth` conserve le token et l'utilisateur, `apiFetch()` ajoute l'en-tête Bearer, sérialise le JSON et redirige vers la connexion sur un 401, `TasklyFmt` formate priorités, dates et notifications.
+- Gestion des erreurs réseau : serveur injoignable, 429 (trop de tentatives) et première erreur de validation du 422.
 - Interface responsive (le tableau passe de 4 colonnes à 2 puis 1 ; menu latéral coulissant sous 992 px).
 - Protection XSS (`esc()` avant toute insertion HTML), accessibilité (`aria-label`, `prefers-reduced-motion`).
-- **État actuel** : les écrans lisent et écrivent dans le `localStorage` (clés `taskly.*`) avec des données de démonstration (projet « devWeb », 4 colonnes). Le client `js/api.js` (Auth, `apiFetch()`, `TasklyFmt`) est prêt, mais le branchement des écrans sur l'API reste à réaliser.
-- Le jeu de démonstration comporte 4 colonnes, alors que l'API en crée 3 par défaut : l'alignement fait partie du raccordement.
 
 ## Tests
 
@@ -276,7 +265,6 @@ php artisan migrate --seed --force
 
 **Limites**
 
-- Frontend non branché sur l'API (données de démonstration en `localStorage`).
 - Pas de tests PHPUnit : les vérifications reposent sur des scripts.
 - Tokens à durée fixe sans renouvellement ; limitation de connexion simple.
 - Pas de réinitialisation du mot de passe par e-mail ni de vérification d'adresse.
@@ -285,10 +273,9 @@ php artisan migrate --seed --force
 
 **Perspectives**
 
-1. Brancher les écrans sur l'API (connexion, profil, tableau en priorité) et aligner les colonnes.
-2. Ajouter PHPUnit exécuté automatiquement à chaque push.
-3. Stocker le token dans un cookie HttpOnly, ajouter la réinitialisation du mot de passe et le versionnement de l'API.
-4. Exploiter l'API pour une application mobile.
+1. Ajouter PHPUnit exécuté automatiquement à chaque push.
+2. Stocker le token dans un cookie HttpOnly, ajouter la réinitialisation du mot de passe et le versionnement de l'API.
+3. Exploiter l'API pour une application mobile.
 
 ## Équipe
 
